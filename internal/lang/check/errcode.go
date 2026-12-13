@@ -67,5 +67,6 @@ const (
 	CodeSecretLookup      errs.Code = "lang.SecretLookup"
 	CodeCallError         errs.Code = "lang.CallError"
 	CodeDivByZero         errs.Code = "lang.DivByZero"
+	CodeNegativeCount     errs.Code = "lang.NegativeCount"
 	CodeNotBool           errs.Code = "lang.NotBool"
 )

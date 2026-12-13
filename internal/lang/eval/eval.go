@@ -1275,7 +1275,7 @@ func (ev *Evaluator) AddError(code errs.Code, msg string) {
 	ev.errAt(token.Span{}, code, msg)
 }
 
-func (ev *Evaluator) callRange(positional []Value, kwargs map[string]Value) Value {
+func (ev *Evaluator) callRange(positional []Value, kwargs map[string]Value, span token.Span) Value {
 	n := int64(0)
 	if len(positional) > 0 {
 		if iv, ok := positional[0].(*IntVal); ok {
@@ -1286,6 +1286,11 @@ func (ev *Evaluator) callRange(positional []Value, kwargs map[string]Value) Valu
 		if iv, ok := nv.(*IntVal); ok {
 			n = iv.V
 		}
+	}
+	if n < 0 {
+		ev.errAt(span, check.CodeNegativeCount, "range: n must not be negative, got "+
+			strconv.FormatInt(n, 10)+" - use std.range(0) for an empty list")
+		return &ListVal{}
 	}
 	items := make([]Value, n)
 	for i := int64(0); i < n; i++ {
@@ -1414,20 +1419,18 @@ func (ev *Evaluator) callEnv(positional []Value, kwargs map[string]Value, span t
 			return &StringVal{V: v}
 		}
 	}
-	// Check for default.
-	def := ""
+	// Presence, not value, decides: an explicit "" default is a real default.
+	var def *StringVal
 	if len(positional) > 1 {
-		if s, ok := positional[1].(*StringVal); ok {
-			def = s.V
-		}
+		def, _ = positional[1].(*StringVal)
 	}
 	if d, ok := kwargs["default"]; ok {
-		if s, ok := d.(*StringVal); ok {
-			def = s.V
+		if s, sok := d.(*StringVal); sok {
+			def = s
 		}
 	}
-	if def != "" {
-		return &StringVal{V: def}
+	if def != nil {
+		return &StringVal{V: def.V}
 	}
 	ev.errAt(span, check.CodeEnvVarNotSet, "required environment variable \""+name+"\" is not set")
 	return &StringVal{V: ""}
@@ -1460,7 +1463,7 @@ func (ev *Evaluator) callFunc(fv *FuncVal, positional []Value, kwargs map[string
 		case "env":
 			return ev.callEnv(positional, kwargs, callSpan)
 		case "range":
-			return ev.callRange(positional, kwargs)
+			return ev.callRange(positional, kwargs, callSpan)
 		case "unique":
 			return ev.callUnique(positional, kwargs)
 		case "ref":

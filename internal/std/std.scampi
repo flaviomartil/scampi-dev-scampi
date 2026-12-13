@@ -108,6 +108,7 @@ type @path {
 //
 // returns the value of the variable named `name`. if the variable
 // is not set, returns `default` (or errors if no default is given).
+// an explicit empty default (`default = ""`) counts as a default.
 //
 //   let port = std.env("PORT", default = "8080")
 pub func env(name: string, default: string?) string
@@ -142,7 +143,8 @@ pub func read_file(path: string) string
 // vars (via std.env) continue to flow through as plain strings.
 pub func secret_env(name: string, default: string?) string
 
-// produce a list of integers from 0 to n-1
+// produce a list of integers from 0 to n-1. errors if n is negative;
+// std.range(0) is the empty list.
 //
 //   let items = std.range(5)   // [0, 1, 2, 3, 4]
 //   for i in std.range(10) { ... }

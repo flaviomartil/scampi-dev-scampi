@@ -1,0 +1,6 @@
+module main
+
+import "std"
+
+let positional = std.env("SCAMPI_GOLDEN_UNSET_SUFFIX", "")
+let keyword = std.env("SCAMPI_GOLDEN_UNSET_SUFFIX", default = "")
