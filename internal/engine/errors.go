@@ -161,6 +161,54 @@ func (e CapabilityMismatchError) Diagnostic() event.Event {
 	}
 }
 
+// StepPlanError carries a planning failure that produced no diagnostic of its
+// own. Without it a non-Raisable error from StepKind.Plan - errs.BUG on a
+// config type mismatch, for one - reached no renderer and the step was dropped
+// from the plan silently.
+type StepPlanError struct {
+	StepIndex int
+	StepKind  string
+	StepDesc  string
+	Cause     error
+	Span      spec.Span
+}
+
+func (e StepPlanError) Error() string {
+	return fmt.Sprintf("step %q could not be planned: %v", e.StepKind, e.Cause)
+}
+
+func (e StepPlanError) Unwrap() error { return e.Cause }
+
+func (e StepPlanError) Diagnostic() event.Event {
+	return event.Error{
+		Impact: event.ImpactAbort,
+		Template: event.Template{
+			ID:   CodeStepPlanFailed,
+			Text: `step "{{.StepKind}}" could not be planned`,
+			Hint: "the step cannot run as declared - fix it or remove it",
+			Help: "cause: {{.Cause}}",
+			Data: e,
+			Span: &e.Span,
+		},
+	}
+}
+
+// planDiagnosable makes a planning failure renderable. An error that carries no
+// diagnostic of its own would otherwise be emitted nowhere, leaving the dropped
+// step invisible in the output.
+func planDiagnosable(err error, stepIdx int, decl spec.DeclaredStep) error {
+	if _, ok := errors.AsType[diagnostic.Raisable](err); ok {
+		return err
+	}
+	return StepPlanError{
+		StepIndex: stepIdx,
+		StepKind:  decl.Type.Kind(),
+		StepDesc:  decl.Desc,
+		Cause:     err,
+		Span:      decl.Span,
+	}
+}
+
 func panicIfNotAbortError(err error) error {
 	if abort, ok := errors.AsType[AbortError](err); ok {
 		return abort

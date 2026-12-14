@@ -10,6 +10,7 @@ import "scampi.dev/scampi/internal/errs"
 const (
 	CodeLoadConfigError     errs.Code = "engine.LoadConfigError"
 	CodeCapabilityMismatch  errs.Code = "engine.CapabilityMismatch"
+	CodeStepPlanFailed      errs.Code = "engine.StepPlanFailed"
 	CodeUnknownHook         errs.Code = "engine.UnknownHook"
 	CodeHookCycle           errs.Code = "engine.HookCycle"
 	CodeCyclicDependency    errs.Code = "engine.CyclicDependency"
