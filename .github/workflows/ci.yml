@@ -13,6 +13,31 @@ jobs:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v4
 
+      # Asked rather than assumed: mise installs the toolchain somewhere of
+      # its own choosing, and a hardcoded ~/.cache/go-build silently caches
+      # nothing the day that stops being where Go looks.
+      - name: Resolve Go cache paths
+        id: gocache
+        run: |
+          echo "build=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+          echo "mod=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+
+      # GOCACHE is content-addressed per compiled package, so a restored
+      # cache keeps every dependency that did not change and Go rebuilds
+      # only the ones that did. restore-keys is what makes that work: on a
+      # go.sum change the exact key misses, the prefix still matches the
+      # previous cache, and a single dependency bump costs one package
+      # rebuild instead of all of them.
+      - name: Cache Go build and module caches
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ steps.gocache.outputs.build }}
+            ${{ steps.gocache.outputs.mod }}
+          key: go-${{ runner.os }}-${{ hashFiles('go.sum', 'site/go.sum') }}
+          restore-keys: |
+            go-${{ runner.os }}-
+
       - name: Test (everything, includes container-gated)
         run: just test full
 

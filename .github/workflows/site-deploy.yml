@@ -47,6 +47,31 @@ jobs:
 
       - uses: jdx/mise-action@v4
 
+      - name: Resolve Go cache paths
+        id: gocache
+        run: |
+          echo "build=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+          echo "mod=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+
+      # Hugo is a go.mod tool directive, so `just site dist` compiles it from
+      # source and then fetches the hextra theme as a Hugo module. Measured
+      # cold on v0.1.0-alpha.2: 20m52s for that step against 15s to build
+      # scampi. GOCACHE is content-addressed per compiled package, so a
+      # restored cache keeps every dependency that did not change.
+      # restore-keys is the load-bearing part: on a go.sum change the exact
+      # key misses, the prefix still matches the previous cache, and one
+      # dependency bump costs one package rebuild rather than rebuilding
+      # Hugo and its 881 dependencies from scratch.
+      - name: Cache Go build and module caches
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ steps.gocache.outputs.build }}
+            ${{ steps.gocache.outputs.mod }}
+          key: go-${{ runner.os }}-${{ hashFiles('go.sum', 'site/go.sum') }}
+          restore-keys: |
+            go-${{ runner.os }}-
+
       - name: Build scampi
         run: just build
 
