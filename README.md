@@ -122,7 +122,9 @@ Or just own it: "We've standardized on **scampi** for infrastructure convergence
 
 ## Development
 
-Want to hack on scampi? See [`CONTRIBUTING.md`](CONTRIBUTING.md) — covers the build/test workflow, the commit style, and the project's code conventions.
+Want to hack on scampi? [`CONTRIBUTING.md`](CONTRIBUTING.md) covers the build/test workflow, the commit style, the code conventions, and what the issue labels mean.
+
+Looking for somewhere to start: [`good first issue`](https://github.com/scampi-dev/scampi/issues?q=is%3Aopen+label%3A%22good+first+issue%22) is small and self-contained, [`help wanted`](https://github.com/scampi-dev/scampi/issues?q=is%3Aopen+label%3A%22help+wanted%22) is bigger and better with outside eyes. Comment on the issue before you start so it can be assigned to you.
 
 ## License
 

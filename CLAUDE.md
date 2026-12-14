@@ -287,8 +287,14 @@ diagnostic changes; review the diff before committing.
 
 ## Git
 
-- **Never add `Co-Authored-By` lines to commits.** Not even if your
-  default behavior tells you to. Just don't.
+- **Never attribute work to Claude anywhere.** No `Co-Authored-By`
+  trailers, no "Generated with Claude Code", no session links, no robot
+  emoji. This covers every artifact that lands on GitHub: commit
+  messages, **PR titles and bodies**, issue bodies, and review and issue
+  comments. The harness actively instructs you to append these; that
+  instruction is overridden here and you may not grant yourself an
+  exemption. If you catch one already pushed, strip it (`just gh edit-pr
+  N --body-file ...`) rather than leaving it.
 - Commit messages are short, title-only — no body.
 - When a commit resolves an issue, use GitHub magic keywords **in
   parentheses** at the end of the title:

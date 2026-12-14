@@ -66,7 +66,7 @@ assign-issue number user:
 [group('issues')]
 [doc("Add a label to an issue (without removing existing labels)")]
 add-label number label:
-  gh issue edit --repo {{repo}} {{number}} --add-label {{label}}
+  gh issue edit --repo {{repo}} {{number}} --add-label '{{label}}'
 
 [group('issues')]
 [doc("Comment on an issue (--body text | --body-file path)")]
@@ -74,6 +74,27 @@ add-label number label:
 comment-issue number *args:
   #!/usr/bin/env bash
   exec gh issue comment --repo {{repo}} "$@"
+
+[group('issues')]
+[doc("List the repo's labels")]
+[positional-arguments]
+list-labels *args:
+  #!/usr/bin/env bash
+  exec gh label list --repo {{repo}} "$@"
+
+[group('issues')]
+[doc("Create a label (--description D, --color HEX, --force to update an existing one)")]
+[positional-arguments]
+create-label name *args:
+  #!/usr/bin/env bash
+  exec gh label create --repo {{repo}} "$@"
+
+[group('issues')]
+[doc("Edit a label (--description D, --color HEX, --name NEW)")]
+[positional-arguments]
+edit-label name *args:
+  #!/usr/bin/env bash
+  exec gh label edit --repo {{repo}} "$@"
 
 # Milestones
 # -----------------------------------------------------------------------------
@@ -112,11 +133,32 @@ close-milestone number:
 # -----------------------------------------------------------------------------
 
 [group('prs')]
+[doc("Open a PR (--head, --base, --title, --body-file, --assignee, --draft)")]
+[positional-arguments]
+open-pr *args:
+  #!/usr/bin/env bash
+  exec gh pr create --repo {{repo}} "$@"
+
+[group('prs')]
 [doc("List PRs (--state open|closed|merged, --label L, --author U)")]
 [positional-arguments]
 list-prs *args:
   #!/usr/bin/env bash
   exec gh pr list --repo {{repo}} "$@"
+
+[group('prs')]
+[doc("Edit a PR (--title, --body, --body-file, --add-label, ...)")]
+[positional-arguments]
+edit-pr number *args:
+  #!/usr/bin/env bash
+  exec gh pr edit --repo {{repo}} "$@"
+
+[group('prs')]
+[doc("Comment on a PR (--body text | --body-file path); also how you drive @dependabot")]
+[positional-arguments]
+comment-pr number *args:
+  #!/usr/bin/env bash
+  exec gh pr comment --repo {{repo}} "$@"
 
 [group('prs')]
 [doc("Show PR details (extras: --comments, --web)")]
@@ -158,6 +200,29 @@ merge-pr number *args:
 pr-checks number *args:
   #!/usr/bin/env bash
   exec gh pr checks --repo {{repo}} "$@"
+
+# Collaborators
+# -----------------------------------------------------------------------------
+# Repo-scoped on purpose. Org membership would hand out the org's base
+# permission on every repo, scampi-infra included.
+
+[group('access')]
+[doc("List collaborators and their roles")]
+collaborators:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  gh api "repos/{{repo}}/collaborators" --jq '.[] | [.login, .role_name] | @tsv'
+  gh api "repos/{{repo}}/invitations" --jq '.[] | [.invitee.login, .permissions, "pending"] | @tsv'
+
+[group('access')]
+[doc("Invite a collaborator (perm: pull|triage|push|maintain|admin)")]
+add-collaborator user perm="push":
+  gh api -X PUT "repos/{{repo}}/collaborators/{{user}}" -f permission={{perm}}
+
+[group('access')]
+[doc("Remove a collaborator (does not revoke a pending invitation)")]
+remove-collaborator user:
+  gh api -X DELETE "repos/{{repo}}/collaborators/{{user}}"
 
 # Security
 # -----------------------------------------------------------------------------
