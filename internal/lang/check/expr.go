@@ -138,6 +138,24 @@ func (c *Checker) resolveSelector(sel *ast.SelectorExpr) Type {
 	return nil
 }
 
+// renamedMembers maps a member that moved in #466 to where it went, so a
+// config written against the old spelling is told what to write rather than
+// just that the name is undefined. Every value names the module too, because
+// three of these left posix entirely and one needs an import the config will
+// not have.
+//
+// Migration aid with a shelf life: delete once 1.0 ships and nobody is
+// carrying configs from before the move.
+var renamedMembers = map[string]string{
+	"posix.source_local":  "posix.file",
+	"posix.source_target": "posix.target_file",
+	"posix.source_inline": "std.inline",
+	"posix.source_remote": `http.url, which needs import "std/http"`,
+	"posix.pkg_system":    "posix.system",
+	"posix.pkg_apt_repo":  "posix.apt_repo",
+	"posix.pkg_dnf_repo":  "posix.dnf_repo",
+}
+
 func (c *Checker) resolveModuleMember(modName string, parts []*ast.Ident, span token.Span) Type {
 	mod, ok := c.modules[modName]
 	if !ok {
@@ -148,7 +166,12 @@ func (c *Checker) resolveModuleMember(modName string, parts []*ast.Ident, span t
 	// For now: look up the first remaining part directly.
 	sym := mod.Lookup(parts[0].Name)
 	if sym == nil {
-		c.errAt(parts[0].SrcSpan, CodeModuleMemberUndef, modName+"."+parts[0].Name+": undefined")
+		qual := modName + "." + parts[0].Name
+		if to, renamed := renamedMembers[qual]; renamed {
+			c.errAt(parts[0].SrcSpan, CodeModuleMemberUndef, qual+" is now "+to)
+			return nil
+		}
+		c.errAt(parts[0].SrcSpan, CodeModuleMemberUndef, qual+": undefined")
 		return nil
 	}
 	if len(parts) == 1 {

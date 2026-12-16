@@ -15,7 +15,7 @@ let cfg = Config { enable_firewall = true }
 let firewall_steps = if cfg.enable_firewall { [posix.firewall { port = 80 }] } else { [] }
 
 std.deploy(name = "conditional", targets = [vps]) {
-  posix.pkg { packages = ["nginx"], source = posix.pkg_system {} }
+  posix.pkg { packages = ["nginx"], source = posix.system {} }
 
   for step in firewall_steps {
     step

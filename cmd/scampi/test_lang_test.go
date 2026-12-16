@@ -70,7 +70,7 @@ let mock = test.target_in_memory(
 std.deploy(name = "smoke", targets = [mock]) {
   posix.copy {
     dest = "/etc/foo"
-    src = posix.source_inline { content = "hello world" }
+    src = std.inline { content = "hello world" }
     perm = "0644"
     owner = "root"
     group = "root"
@@ -113,7 +113,7 @@ import "std/posix"
 func write_foo(content: string) std.Step {
   return posix.copy {
     dest = "/etc/foo"
-    src = posix.source_inline { content = content }
+    src = std.inline { content = content }
     perm = "0644"
     owner = "root"
     group = "root"
@@ -193,7 +193,7 @@ let mock = test.target_in_memory(
 std.deploy(name = "fail", targets = [mock]) {
   posix.copy {
     dest = "/etc/foo"
-    src = posix.source_inline { content = "ACTUAL" }
+    src = std.inline { content = "ACTUAL" }
     perm = "0644"
     owner = "root"
     group = "root"
@@ -257,7 +257,7 @@ let forgotten = test.target_in_memory(
 std.deploy(name = "smoke", targets = [used]) {
   posix.copy {
     dest = "/etc/foo"
-    src = posix.source_inline { content = "hello world" }
+    src = std.inline { content = "hello world" }
     perm = "0644"
     owner = "root"
     group = "root"
@@ -306,7 +306,7 @@ let spare = test.target_in_memory(name = "spare")
 std.deploy(name = "smoke", targets = [used]) {
   posix.copy {
     dest = "/etc/foo"
-    src = posix.source_inline { content = "hello world" }
+    src = std.inline { content = "hello world" }
     perm = "0644"
     owner = "root"
     group = "root"

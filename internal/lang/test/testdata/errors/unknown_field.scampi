@@ -2,4 +2,4 @@ module main
 
 import "std/posix"
 
-posix.pkg { packages = ["nginx"], source = posix.pkg_system {}, bogus = "oops" }
+posix.pkg { packages = ["nginx"], source = posix.system {}, bogus = "oops" }

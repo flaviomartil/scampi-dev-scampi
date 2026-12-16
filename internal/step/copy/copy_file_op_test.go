@@ -71,7 +71,7 @@ func checkCopy(t *testing.T, tgt target.Target, src, dest []byte) (spec.CheckRes
 
 	op := &copyFileOp{
 		src:    "/src.bin",
-		srcRef: spec.SourceRef{Kind: spec.SourceLocal, Path: "/src.bin"},
+		srcRef: spec.SourceRef{Kind: spec.SourceFile, Path: "/src.bin"},
 		dest:   "/opt/artifact.bin",
 	}
 

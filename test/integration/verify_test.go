@@ -29,7 +29,7 @@ let host = local.target { name = "local" }
 
 std.deploy(name = "test", targets = [host]) {
   posix.copy {
-    src = posix.source_inline { content = "hal9000 ALL=(ALL) NOPASSWD:ALL\n" }
+    src = std.inline { content = "hal9000 ALL=(ALL) NOPASSWD:ALL\n" }
     dest = "/sudoers-hal9000"
     perm = "0440"
     owner = "root"
@@ -92,7 +92,7 @@ let host = local.target { name = "local" }
 
 std.deploy(name = "test", targets = [host]) {
   posix.copy {
-    src = posix.source_inline { content = "INVALID SUDOERS\n" }
+    src = std.inline { content = "INVALID SUDOERS\n" }
     dest = "/sudoers-bad"
     perm = "0440"
     owner = "root"
@@ -150,7 +150,7 @@ let host = local.target { name = "local" }
 
 std.deploy(name = "test", targets = [host]) {
   posix.copy {
-    src = posix.source_inline { content = "test\n" }
+    src = std.inline { content = "test\n" }
     dest = "/dest.txt"
     perm = "0644"
     owner = "root"
@@ -182,7 +182,7 @@ let host = local.target { name = "local" }
 
 std.deploy(name = "test", targets = [host]) {
   posix.copy {
-    src = posix.source_inline { content = "plain content\n" }
+    src = std.inline { content = "plain content\n" }
     dest = "/dest.txt"
     perm = "0644"
     owner = "root"
@@ -228,7 +228,7 @@ let host = local.target { name = "local" }
 
 std.deploy(name = "test", targets = [host]) {
   posix.template {
-    src = posix.source_inline { content = "server_name {{ .host }};" }
+    src = std.inline { content = "server_name {{ .host }};" }
     dest = "/app.conf"
     perm = "0644"
     owner = "root"
@@ -284,7 +284,7 @@ let host = local.target { name = "local" }
 
 std.deploy(name = "test", targets = [host]) {
   posix.template {
-    src = posix.source_inline { content = "bad config {{ .x }}" }
+    src = std.inline { content = "bad config {{ .x }}" }
     dest = "/bad.conf"
     perm = "0644"
     owner = "root"
@@ -342,7 +342,7 @@ let host = local.target { name = "local" }
 
 std.deploy(name = "test", targets = [host]) {
   posix.template {
-    src = posix.source_inline { content = "test" }
+    src = std.inline { content = "test" }
     dest = "/dest.txt"
     perm = "0644"
     owner = "root"
@@ -377,7 +377,7 @@ let host = local.target { name = "local" }
 
 std.deploy(name = "test", targets = [host]) {
   posix.copy {
-    src = posix.source_inline { content = "already there\n" }
+    src = std.inline { content = "already there\n" }
     dest = "/existing.txt"
     perm = "0644"
     owner = "root"
@@ -427,7 +427,7 @@ let host = local.target { name = "local" }
 
 std.deploy(name = "test", targets = [host]) {
   posix.copy {
-    src = posix.source_inline { content = "test content\n" }
+    src = std.inline { content = "test content\n" }
     dest = "/verified.txt"
     perm = "0644"
     owner = "root"

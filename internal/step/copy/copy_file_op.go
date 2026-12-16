@@ -36,7 +36,7 @@ func (op *copyFileOp) getContent(ctx context.Context, ctl controller.Controller,
 		data []byte
 		err  error
 	)
-	if op.srcRef.Kind == spec.SourceTarget {
+	if op.srcRef.Kind == spec.SourceTargetFile {
 		// Read from the target itself (#286). Composes with everything
 		// that already takes posix.Source - same drift / perm /
 		// ownership management, just a different read side.

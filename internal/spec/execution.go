@@ -61,7 +61,7 @@ type OpTimeout interface {
 
 // OpContent is an optional interface that ops producing file content can
 // implement to support `scampi inspect --diff`. Both methods take ctl and tgt:
-// most ops only need src, but posix.copy with a `source_target { ... }`
+// most ops only need src, but posix.copy with a `posix.target_file { ... }`
 // resolver reads desired content from the target itself (#286).
 type OpContent interface {
 	DesiredContent(ctx context.Context, ctl controller.Controller, tgt target.Target) ([]byte, error)

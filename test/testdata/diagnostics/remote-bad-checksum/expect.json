@@ -6,10 +6,10 @@
       "severity": "Error",
       "kind": "DiagnosticRaised",
       "span": {
-        "start_line": 11,
+        "start_line": 12,
         "start_col": 13,
-        "end_line": 11,
-        "end_col": 96
+        "end_line": 12,
+        "end_col": 85
       }
     }
   ]

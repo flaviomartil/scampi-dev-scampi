@@ -88,7 +88,7 @@ std.deploy(name = "bench", targets = [host]) {
   for i in std.range(%d) {
     posix.copy {
       desc = "step-${i}"
-      src = posix.source_local { path = "/tmp/src-${i}" }
+      src = posix.file { path = "/tmp/src-${i}" }
       dest = "/tmp/dest-${i}"
       perm = "0644"
       owner = "user"
@@ -156,7 +156,7 @@ std.deploy(name = "bench", targets = [host]) {
   for i in std.range(%d) {
     posix.copy {
       desc = "step-${i}"
-      src = posix.source_local { path = "/src.txt" }
+      src = posix.file { path = "/src.txt" }
       dest = "/dest-${i}.txt"
       perm = "0644"
       owner = "perf-owner"
@@ -364,7 +364,7 @@ std.deploy(name = "bench", targets = [host]) {
   for i in std.range(%d) {
     posix.copy {
       desc = "copy-${i}"
-      src = posix.source_local { path = "/src.txt" }
+      src = posix.file { path = "/src.txt" }
       dest = "/dest-${i}.txt"
       perm = "0644"
       owner = "perf-owner"
@@ -442,7 +442,7 @@ std.deploy(name = "bench", targets = [host]) {
   for i in std.range(%d) {
     posix.template {
       desc = "tmpl-${i}"
-      src = posix.source_inline { content = "server {{ .name }} port={{ .port }}" }
+      src = std.inline { content = "server {{ .name }} port={{ .port }}" }
       dest = "/out-${i}.conf"
       perm = "0644"
       owner = "perf-owner"
@@ -514,7 +514,7 @@ let host = local.target { name = "local" }
 
 std.deploy(name = "bench", targets = [host]) {
   for i in std.range(%d) {
-    posix.pkg { packages = ["nginx"], source = posix.pkg_system {} }
+    posix.pkg { packages = ["nginx"], source = posix.system {} }
   }
 }
 `, size)
@@ -1108,7 +1108,7 @@ let host = local.target { name = "local" }
 
 std.deploy(name = "bench", targets = [host]) {
   posix.unarchive {
-    src = posix.source_local { path = "%s" }
+    src = posix.file { path = "%s" }
     dest = "/output"
     depth = 0
   }

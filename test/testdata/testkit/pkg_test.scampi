@@ -19,6 +19,6 @@ let mock = test.target_in_memory(
 std.deploy(name = "packages", targets = [mock]) {
   posix.pkg {
     packages = ["nginx", "curl"]
-    source   = posix.pkg_system {}
+    source   = posix.system {}
   }
 }

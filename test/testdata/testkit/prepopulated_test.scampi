@@ -14,8 +14,8 @@ let mock = test.target_in_memory(
   name = "mock",
   initial = test.InitialState {
     files = {
-      "/etc/hostname": posix.source_inline { content = "old-host" },
-      "/etc/motd":     posix.source_inline { content = "welcome" },
+      "/etc/hostname": std.inline { content = "old-host" },
+      "/etc/motd":     std.inline { content = "welcome" },
     },
     packages = ["curl", "git"],
     services = { "sshd": posix.ServiceState.running },
@@ -48,7 +48,7 @@ std.deploy(name = "converge", targets = [mock]) {
   posix.copy {
     desc  = "set hostname"
     dest  = "/etc/hostname"
-    src   = posix.source_inline { content = "new-host" }
+    src   = std.inline { content = "new-host" }
     perm  = "0644"
     owner = "root"
     group = "root"
@@ -56,7 +56,7 @@ std.deploy(name = "converge", targets = [mock]) {
   // Install additional package
   posix.pkg {
     packages = ["nginx"]
-    source   = posix.pkg_system {}
+    source   = posix.system {}
   }
   // Add a directory
   posix.dir { path = "/var/log/app" }

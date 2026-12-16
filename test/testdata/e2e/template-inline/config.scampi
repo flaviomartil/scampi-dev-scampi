@@ -9,7 +9,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.template {
     desc  = "render inline"
-    src   = posix.source_inline { content = "server={{ .host }}:{{ .port }}" }
+    src   = std.inline { content = "server={{ .host }}:{{ .port }}" }
     dest  = "/tmp/config.txt"
     data  = {
       "values": {

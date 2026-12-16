@@ -39,7 +39,7 @@ import "std/local"
 let host = local.target { name = "h" }
 std.deploy(name = "t", targets = [host]) {
   posix.copy {
-    src = posix.source_inline { content = "x" }
+    src = std.inline { content = "x" }
     dest = "relative/dest.txt"
     perm = "0644"
     owner = "root"
@@ -58,7 +58,7 @@ import "std/local"
 let host = local.target { name = "h" }
 std.deploy(name = "t", targets = [host]) {
   posix.copy {
-    src = posix.source_inline { content = "x" }
+    src = std.inline { content = "x" }
     dest = "/dest.txt"
     perm = "yolo"
     owner = "root"
@@ -77,7 +77,7 @@ import "std/local"
 let host = local.target { name = "h" }
 std.deploy(name = "t", targets = [host]) {
   posix.copy {
-    src = posix.source_inline { content = "x" }
+    src = std.inline { content = "x" }
     dest = "/dest.txt"
     perm = "0644"
     owner = ""
@@ -98,7 +98,7 @@ import "std/local"
 let host = local.target { name = "h" }
 std.deploy(name = "t", targets = [host]) {
   posix.template {
-    src = posix.source_inline { content = "x" }
+    src = std.inline { content = "x" }
     dest = "relative/x"
     perm = "0644"
     owner = "root"
@@ -238,7 +238,7 @@ let host = local.target { name = "h" }
 std.deploy(name = "t", targets = [host]) {
   posix.pkg {
     packages = []
-    source = posix.pkg_system {}
+    source = posix.system {}
   }
 }
 `,

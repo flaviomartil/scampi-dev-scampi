@@ -46,8 +46,10 @@ update-issue number *args:
   #!/usr/bin/env bash
   exec gh issue edit --repo {{repo}} "$@"
 
+# The reason values take a space, not a hyphen. `not-planned` is rejected,
+# and a close that fails this way still exits 0 through a pipe.
 [group('issues')]
-[doc("Close an issue (extras: --reason completed|not-planned, --comment text)")]
+[doc("Close an issue (extras: --reason 'completed|not planned|duplicate', --comment text)")]
 [positional-arguments]
 close-issue number *args:
   #!/usr/bin/env bash

@@ -51,7 +51,7 @@ let b = test.target_in_memory(
 std.deploy(name = "smoke", targets = [a, b]) {
   posix.copy {
     dest = "/etc/foo"
-    src = posix.source_inline { content = "hello world" }
+    src = std.inline { content = "hello world" }
     perm = "0644"
     owner = "root"
     group = "root"

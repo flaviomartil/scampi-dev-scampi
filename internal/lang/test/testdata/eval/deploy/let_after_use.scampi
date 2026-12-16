@@ -9,5 +9,5 @@ let vps = ssh.target { name = "vps", host = "10.0.0.1", user = "root" }
 let packages = ["nginx", "certbot"]
 
 std.deploy(name = "web", targets = [vps]) {
-  posix.pkg { packages = packages, source = posix.pkg_system {} }
+  posix.pkg { packages = packages, source = posix.system {} }
 }

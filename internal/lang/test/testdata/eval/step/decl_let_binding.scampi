@@ -10,7 +10,7 @@ import "std/local"
 decl managed_file(path: string) std.Step {
   return posix.copy {
     dest  = self.path
-    src   = posix.source_inline { content = "x\n" }
+    src   = std.inline { content = "x\n" }
     perm  = "0644"
     owner = "root"
     group = "root"

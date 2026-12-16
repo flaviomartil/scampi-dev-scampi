@@ -41,7 +41,7 @@ std.deploy(name = "webserver", targets = [mock]) {
   posix.copy {
     desc  = "nginx site config"
     dest  = "/etc/nginx/sites-enabled/mysite.conf"
-    src   = posix.source_inline { content = "server {\n    server_name example.com;\n    root /var/www/mysite;\n}\n" }
+    src   = std.inline { content = "server {\n    server_name example.com;\n    root /var/www/mysite;\n}\n" }
     perm  = "0644"
     owner = "root"
     group = "root"

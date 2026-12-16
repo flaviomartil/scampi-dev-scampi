@@ -58,7 +58,7 @@ func (u Unarchive) Plan(step spec.DeclaredStep) (spec.Step, error) {
 	// Archive format detection (filename-based) and owner/group
 	// mutual requirement are runtime/cross-field - they stay.
 	formatPath := cfg.Src.Path
-	if cfg.Src.Kind == spec.SourceRemote {
+	if cfg.Src.Kind == spec.SourceURL {
 		formatPath = cfg.Src.URL
 	}
 	fmt, ok := detectFormat(formatPath)

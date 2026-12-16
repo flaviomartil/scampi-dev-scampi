@@ -20,17 +20,19 @@ func Converters() linker.ConverterMap {
 	}
 }
 
-// ConvertSourceRef converts a StructVal produced by source_local,
-// source_inline, or source_remote into a spec.SourceRef.
+// ConvertSourceRef converts a StructVal produced by any of the Source
+// constructors into a spec.SourceRef. They are matched on the leaf decl name,
+// which is unique across the modules they live in (#466): posix.file,
+// std.inline, http.url, posix.target_file.
 func ConvertSourceRef(typeName string, fields map[string]eval.Value, ctx linker.ConvertContext) (any, error) {
 	ref := spec.SourceRef{}
 	switch typeName {
-	case "source_local":
-		ref.Kind = spec.SourceLocal
+	case "file":
+		ref.Kind = spec.SourceFile
 		if p, ok := fields["path"].(*eval.StringVal); ok {
 			ref.Path = p.V
 		}
-	case "source_inline":
+	case "inline":
 		ref.Kind = spec.SourceInline
 		if c, ok := fields["content"].(*eval.StringVal); ok {
 			ref.Content = c.V
@@ -43,8 +45,8 @@ func ConvertSourceRef(typeName string, fields map[string]eval.Value, ctx linker.
 				ref.Path = cachePath
 			}
 		}
-	case "source_remote":
-		ref.Kind = spec.SourceRemote
+	case "url":
+		ref.Kind = spec.SourceURL
 		if u, ok := fields["url"].(*eval.StringVal); ok {
 			ref.URL = u.V
 			if ctx.CfgPath != "" {
@@ -53,8 +55,8 @@ func ConvertSourceRef(typeName string, fields map[string]eval.Value, ctx linker.
 				ref.Path = filepath.Join(cacheDir, "remote-"+hash)
 			}
 		}
-	case "source_target":
-		ref.Kind = spec.SourceTarget
+	case "target_file":
+		ref.Kind = spec.SourceTargetFile
 		if p, ok := fields["path"].(*eval.StringVal); ok {
 			ref.Path = p.V
 		}

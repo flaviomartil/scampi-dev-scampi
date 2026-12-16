@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+module http
+
+import "std"
+
+// Sources
+// -----------------------------------------------------------------------------
+
+// Content fetched over HTTP, cached on the controller. Lives here rather
+// than in posix because the dependency is the network, and importing
+// this module is how a config declares that it reaches out.
+//
+// checksum is "algo:hex" and is worth supplying: with it the converged
+// check hashes the cached file locally and makes no network call at all,
+// and without it the check falls back to a conditional request, which
+// still transfers no body but costs one round trip and trusts the server
+// to honour ETag / Last-Modified.
+//
+//   src = http.url {
+//     url      = "https://github.com/k3s-io/k3s/releases/download/v1.31.4%2Bk3s1/k3s"
+//     checksum = "sha256:..."
+//   }
+//
+// This is a Source, not a request: it describes where bytes come from and
+// the engine resolves it during check / apply. A general request API that
+// returns a response is a separate thing and keeps the `get` name free.
+pub decl url(url: string, checksum: string?) std.Source

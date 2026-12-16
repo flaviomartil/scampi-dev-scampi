@@ -46,7 +46,7 @@ let my_machine = local.target { name = "local" }
 std.deploy(name = "hello", targets = [my_machine]) {
   posix.template {
     desc  = "render a greeting"
-    src   = posix.source_inline { content = "Hello {{ .my_val }}!" }
+    src   = std.inline { content = "Hello {{ .my_val }}!" }
     dest  = "/tmp/scampi-hello.txt"
     data  = { "values": { "my_val": "world" } }
     perm  = "0644"

@@ -11,7 +11,7 @@ let resolver = secrets.from_file(path = "/secrets.json")
 std.deploy(name = "test", targets = [host]) {
   posix.template {
     desc  = "render with secret"
-    src   = posix.source_inline { content = "dsn=postgres://app:{{.db_pass}}@db:5432/myapp" }
+    src   = std.inline { content = "dsn=postgres://app:{{.db_pass}}@db:5432/myapp" }
     dest  = "/tmp/dsn.txt"
     data  = {
       "values": {

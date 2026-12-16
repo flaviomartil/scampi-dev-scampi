@@ -21,12 +21,12 @@ func initialState(t *testing.T) *eval.StructVal {
 		RetType:  "InitialState",
 		Fields:   make(map[string]eval.Value),
 	}
-	// files = { "/etc/foo": posix.source_inline { content = "old" } }
+	// files = { "/etc/foo": std.inline { content = "old" } }
 	files := &eval.MapVal{}
 	files.Keys = append(files.Keys, &eval.StringVal{V: "/etc/foo"})
 	files.Values = append(files.Values, &eval.StructVal{
 		TypeName: "source_inline",
-		QualName: "posix.source_inline",
+		QualName: "std.inline",
 		RetType:  "Source",
 		Fields:   map[string]eval.Value{"content": &eval.StringVal{V: "old"}},
 	})

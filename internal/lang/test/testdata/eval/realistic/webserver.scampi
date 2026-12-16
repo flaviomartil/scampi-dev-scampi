@@ -3,6 +3,7 @@ module main
 import "std"
 import "std/posix"
 import "std/ssh"
+import "std/http"
 
 let host = "203.0.113.10"
 
@@ -34,7 +35,7 @@ func base_packages(extra: list[string] = []) list[string] {
 let packages = base_packages(["nginx", "certbot"])
 
 std.deploy(name = "bootstrap", targets = [vps]) {
-  posix.pkg { packages = packages, source = posix.pkg_system {} }
+  posix.pkg { packages = packages, source = posix.system {} }
 
   posix.firewall { port = 22 }
   posix.firewall { port = 80 }
@@ -43,7 +44,7 @@ std.deploy(name = "bootstrap", targets = [vps]) {
   posix.dir { path = "/var/www/html" }
 
   posix.copy {
-    src   = posix.source_remote { url = runner_url }
+    src   = http.url { url = runner_url }
     dest  = "/usr/local/bin/runner"
     perm  = "0755"
     owner = "root"

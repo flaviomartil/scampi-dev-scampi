@@ -103,7 +103,7 @@ let host = local.target { name = "local" }
 
 std.deploy(name = "test", targets = [host]) {
   posix.unarchive {
-    src = posix.source_local { path = "/site.tar.gz" }
+    src = posix.file { path = "/site.tar.gz" }
     dest = "/var/www/site"
     depth = 0
     desc = "extract site"
@@ -161,7 +161,7 @@ let host = local.target { name = "local" }
 
 std.deploy(name = "test", targets = [host]) {
   posix.unarchive {
-    src = posix.source_local { path = "/site.tar.gz" }
+    src = posix.file { path = "/site.tar.gz" }
     dest = "/var/www/site"
     depth = 0
   }
@@ -217,7 +217,7 @@ let host = local.target { name = "local" }
 
 std.deploy(name = "test", targets = [host]) {
   posix.unarchive {
-    src = posix.source_local { path = "/archive.rar" }
+    src = posix.file { path = "/archive.rar" }
     dest = "/output"
     depth = 0
   }
@@ -262,7 +262,7 @@ let host = local.target { name = "local" }
 
 std.deploy(name = "test", targets = [host]) {
   posix.unarchive {
-    src = posix.source_local { path = "/missing.tar.gz" }
+    src = posix.file { path = "/missing.tar.gz" }
     dest = "/output"
     depth = 0
   }
@@ -307,7 +307,7 @@ let host = local.target { name = "local" }
 
 std.deploy(name = "test", targets = [host]) {
   posix.unarchive {
-    src = posix.source_local { path = "/site.tar.gz" }
+    src = posix.file { path = "/site.tar.gz" }
     dest = "/var/www/site"
     owner = "www-data"
   }
@@ -355,7 +355,7 @@ let host = local.target { name = "local" }
 
 std.deploy(name = "test", targets = [host]) {
   posix.unarchive {
-    src = posix.source_local { path = "/site.tar.gz" }
+    src = posix.file { path = "/site.tar.gz" }
     dest = "relative/path"
   }
 }
@@ -391,7 +391,7 @@ let host = local.target { name = "local" }
 
 std.deploy(name = "test", targets = [host]) {
   posix.unarchive {
-    src = posix.source_local { path = "/site.tar.gz" }
+    src = posix.file { path = "/site.tar.gz" }
     dest = "/var/www/site"
     depth = 0
     owner = "www-data"
@@ -447,7 +447,7 @@ let host = local.target { name = "local" }
 
 std.deploy(name = "test", targets = [host]) {
   posix.unarchive {
-    src = posix.source_local { path = "/site.tar.gz" }
+    src = posix.file { path = "/site.tar.gz" }
     dest = "/var/www/site"
     depth = 0
   }
@@ -511,7 +511,7 @@ let restart_app = posix.service { name = "app", state = posix.ServiceState.resta
 
 std.deploy(name = "test", targets = [host]) {
   posix.unarchive {
-    src = posix.source_local { path = "/site.tar.gz" }
+    src = posix.file { path = "/site.tar.gz" }
     dest = "/var/www/site"
     depth = 0
     on_change = [restart_app]
@@ -563,7 +563,7 @@ let host = local.target { name = "local" }
 
 std.deploy(name = "test", targets = [host]) {
   posix.unarchive {
-    src = posix.source_local { path = "/data.tar.gz" }
+    src = posix.file { path = "/data.tar.gz" }
     dest = "/output"
     depth = 0
   }
@@ -630,7 +630,7 @@ let host = local.target { name = "local" }
 
 std.deploy(name = "test", targets = [host]) {
   posix.unarchive {
-    src = posix.source_local { path = "/site.tar.gz" }
+    src = posix.file { path = "/site.tar.gz" }
     dest = "/output"
     depth = 0
   }
@@ -690,7 +690,7 @@ let host = local.target { name = "local" }
 
 std.deploy(name = "test", targets = [host]) {
   posix.unarchive {
-    src = posix.source_local { path = "/data.tar.gz" }
+    src = posix.file { path = "/data.tar.gz" }
     dest = "/output"
   }
 }
@@ -863,7 +863,7 @@ let host = local.target { name = "local" }
 
 std.deploy(name = "test", targets = [host]) {
   posix.unarchive {
-    src = posix.source_local { path = "/data.tar.xz" }
+    src = posix.file { path = "/data.tar.xz" }
     dest = "/output"
     depth = 0
   }
@@ -917,7 +917,7 @@ let host = local.target { name = "local" }
 
 std.deploy(name = "test", targets = [host]) {
   posix.unarchive {
-    src = posix.source_local { path = "/data.tar.zst" }
+    src = posix.file { path = "/data.tar.zst" }
     dest = "/output"
     depth = 0
   }
@@ -958,19 +958,20 @@ std.deploy(name = "test", targets = [host]) {
 
 func Test_Unarchive_DetectsFormatFromRemoteURL(t *testing.T) {
 	// Plan must detect the archive format from the remote URL, not the
-	// empty cache path. Before the fix, source_remote had Path="" at plan
+	// empty cache path. Before the fix, http.url had Path="" at plan
 	// time, causing detectFormat to return "unsupported archive format".
 	cfgStr := `
 module main
 import "std"
 import "std/posix"
 import "std/local"
+import "std/http"
 
 let host = local.target { name = "local" }
 
 std.deploy(name = "test", targets = [host]) {
   posix.unarchive {
-    src  = posix.source_remote { url = "https://example.com/release-v1.0.tar.gz" }
+    src  = http.url { url = "https://example.com/release-v1.0.tar.gz" }
     dest = "/opt/app"
   }
 }

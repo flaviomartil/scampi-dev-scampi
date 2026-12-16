@@ -49,7 +49,7 @@ func (e TemplateSourceMissingError) Diagnostic() event.Event {
 		Template: event.Template{
 			ID:   CodeSourceMissing,
 			Text: `template source "{{.Path}}" does not exist`,
-			Hint: `add "{{.Path}}" to the source tree, or fix the path passed to source_local(...)`,
+			Hint: `add "{{.Path}}" to the source tree, or fix the path passed to posix.file(...)`,
 			Help: "the template step cannot proceed without a readable source file",
 			Data: e,
 			Span: &e.Span,

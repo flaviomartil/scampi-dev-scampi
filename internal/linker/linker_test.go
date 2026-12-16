@@ -37,7 +37,7 @@ import "std/local"
 let vps = ssh.target { name = "vps", host = "10.0.0.1", user = "root" }
 
 std.deploy(name = "web", targets = [vps]) {
-  posix.pkg { packages = ["nginx"], source = posix.pkg_system {} }
+  posix.pkg { packages = ["nginx"], source = posix.system {} }
   posix.dir { path = "/var/www" }
 }
 `

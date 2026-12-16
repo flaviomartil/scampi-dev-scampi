@@ -53,11 +53,11 @@ let host = local.target { name = "web" }
 std.deploy(name = "web", targets = [host]) {
   posix.pkg {
     packages = ["nginx"]
-    source   = posix.pkg_system {}
+    source   = posix.system {}
   }
 
   posix.template {
-    src   = posix.source_local { path = "./nginx.conf.tmpl" }
+    src   = posix.file { path = "./nginx.conf.tmpl" }
     dest  = "/etc/nginx/nginx.conf"
     perm  = "0644"
     owner = "root"
@@ -114,6 +114,6 @@ Every step is built in — no plugins to install.
 | `local.target` | the machine scampi runs on |
 | `ssh.target`   | a remote host over SSH     |
 
-Source values like `posix.source_local { path = ... }` and
-`posix.source_inline { content = ... }` compose into the file steps,
+Source values like `posix.file { path = ... }` and
+`std.inline { content = ... }` compose into the file steps,
 so the same step works whether the bytes come from disk or inline.

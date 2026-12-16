@@ -21,14 +21,16 @@ func Converters() linker.ConverterMap {
 	}
 }
 
-// ConvertPkgSourceRef converts a StructVal produced by pkg_system,
-// pkg_apt_repo, or pkg_dnf_repo into a spec.PkgSourceRef.
+// ConvertPkgSourceRef converts a StructVal produced by posix.system,
+// posix.apt_repo or posix.dnf_repo into a spec.PkgSourceRef. Matched on the
+// leaf decl name, which is why these dropped their pkg_ prefix along with the
+// Source constructors (#466).
 func ConvertPkgSourceRef(typeName string, fields map[string]eval.Value, _ linker.ConvertContext) (any, error) {
 	ref := spec.PkgSourceRef{}
 	switch typeName {
-	case "pkg_system":
+	case "system":
 		ref.Kind = spec.PkgSourceNative
-	case "pkg_apt_repo":
+	case "apt_repo":
 		ref.Kind = spec.PkgSourceApt
 		if u, ok := fields["url"].(*eval.StringVal); ok {
 			ref.URL = u.V
@@ -47,7 +49,7 @@ func ConvertPkgSourceRef(typeName string, fields map[string]eval.Value, _ linker
 		if s, ok := fields["suite"].(*eval.StringVal); ok {
 			ref.Suite = s.V
 		}
-	case "pkg_dnf_repo":
+	case "dnf_repo":
 		ref.Kind = spec.PkgSourceDnf
 		if u, ok := fields["url"].(*eval.StringVal); ok {
 			ref.URL = u.V

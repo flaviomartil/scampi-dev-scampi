@@ -83,6 +83,36 @@ import "nonexistent"
 `, "unknown module")
 }
 
+// Test_Check_ReportsNewSpellingForMovedMembers covers the #466 migration
+// aid. Each entry is also an assertion that the replacement actually exists:
+// a typo in the table would otherwise send a user to a name that is just as
+// undefined as the one they started with.
+func Test_Check_ReportsNewSpellingForMovedMembers(t *testing.T) {
+	for old, want := range renamedMembers {
+		src := "\nmodule main\nimport \"std\"\nimport \"std/posix\"\nimport \"std/http\"\n" +
+			"let x = " + old + " {}\n"
+		expectError(t, src, old+" is now "+want)
+
+		// The replacement must resolve. Strip the import advice first, since
+		// it is prose rather than part of the name.
+		replacement := want
+		if i := indexOf(replacement, ","); i >= 0 {
+			replacement = replacement[:i]
+		}
+		expectNoErrors(t, "\nmodule main\nimport \"std\"\nimport \"std/posix\"\nimport \"std/http\"\n"+
+			"let y: any = "+replacement+"\n")
+	}
+}
+
+func indexOf(s, sub string) int {
+	for i := 0; i+len(sub) <= len(s); i++ {
+		if s[i:i+len(sub)] == sub {
+			return i
+		}
+	}
+	return -1
+}
+
 // Type declarations
 // -----------------------------------------------------------------------------
 

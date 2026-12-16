@@ -3,12 +3,13 @@ module main
 import "std"
 import "std/posix"
 import "std/local"
+import "std/http"
 
 let host = local.target { name = "host" }
 
 std.deploy(name = "main", targets = [host]) {
   posix.copy {
-    src   = posix.source_remote { url = "ftp://files.example.com/config.tar.gz" }
+    src   = http.url { url = "ftp://files.example.com/config.tar.gz" }
     dest  = "/tmp/out"
     perm  = "0644"
     owner = "root"

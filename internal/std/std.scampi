@@ -5,6 +5,16 @@ module std
 pub type Step
 pub type Target
 pub type Deploy
+// Where a step's content comes from. The constructors live in the module
+// for whatever each one depends on, so the type lives here rather than
+// in any one of them: std.inline, posix.file, posix.target_file,
+// http.url.
+//
+// A Source is a description, not bytes. The engine resolves it as an op
+// inside the step's DAG, which is what buys the controller-side cache,
+// conditional HTTP requests and checksum verification. For bytes during
+// evaluation, use std.read_file instead.
+pub type Source
 // Attribute types
 //
 // scampi ships a small set of declarative attribute types that
@@ -116,10 +126,10 @@ pub func env(name: string, default: string?) string
 // read a UTF-8 file from the source side at link time.
 //
 // path is resolved relative to the calling scampi file's directory
-// (same as posix.source_local). a single trailing newline is
+// (same as posix.file). a single trailing newline is
 // trimmed — the common case is "ssh-key\n" / "config\n" where the
 // newline isn't part of the value. for byte-exact reads, use
-// posix.source_local for deploy-time access instead.
+// posix.file for deploy-time access instead.
 //
 //   let hal_key = std.read_file("keys/hal9000.pub")
 //
@@ -234,3 +244,12 @@ pub func unique(items: list[any]) list[any]
 //     posix.service { ... }
 //   }
 pub func deploy(name: string, targets: list[Target]) block[Deploy]
+
+// Sources
+// -----------------------------------------------------------------------------
+
+// Content written literally from the config. Lives in std because it
+// depends on nothing: no controller filesystem, no network, no target.
+//
+//   src = std.inline { content = "port: 8080\n" }
+pub decl inline(content: string) Source

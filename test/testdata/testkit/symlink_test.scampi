@@ -35,7 +35,7 @@ std.deploy(name = "links", targets = [mock]) {
   posix.copy {
     desc  = "app config"
     dest  = "/opt/app/releases/v1/config.yml"
-    src   = posix.source_inline { content = "port: 8080\nenv: production\n" }
+    src   = std.inline { content = "port: 8080\nenv: production\n" }
     perm  = "0644"
     owner = "root"
     group = "root"

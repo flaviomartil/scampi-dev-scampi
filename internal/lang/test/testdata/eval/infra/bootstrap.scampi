@@ -25,10 +25,10 @@ std.deploy(name = "bootstrap", targets = [vps_root]) {
     groups = ["sudo"]
   }
 
-  posix.pkg { packages = ["sudo"], source = posix.pkg_system {} }
+  posix.pkg { packages = ["sudo"], source = posix.system {} }
 
   posix.copy {
-    src    = posix.source_inline { content = "hal9000 ALL=(ALL) NOPASSWD:ALL\n" }
+    src    = std.inline { content = "hal9000 ALL=(ALL) NOPASSWD:ALL\n" }
     dest   = "/etc/sudoers.d/hal9000"
     perm   = "0440"
     owner  = "root"
@@ -44,7 +44,7 @@ std.deploy(name = "bootstrap", targets = [vps_root]) {
   }
 
   posix.copy {
-    src   = posix.source_local { path = "./files/hal9000_authorized_keys" }
+    src   = posix.file { path = "./files/hal9000_authorized_keys" }
     dest  = "/home/hal9000/.ssh/authorized_keys"
     perm  = "0600"
     owner = "hal9000"
@@ -52,7 +52,7 @@ std.deploy(name = "bootstrap", targets = [vps_root]) {
   }
 
   posix.copy {
-    src       = posix.source_local { path = "./files/sshd_hardened.conf" }
+    src       = posix.file { path = "./files/sshd_hardened.conf" }
     dest      = "/etc/ssh/sshd_config.d/hardened.conf"
     perm      = "0644"
     owner     = "root"

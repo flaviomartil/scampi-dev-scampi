@@ -11,6 +11,6 @@ std.deploy(name = "test", targets = [host]) {
     desc     = "upgrade packages"
     packages = ["nginx"]
     state    = posix.PkgState.latest
-    source   = posix.pkg_system {}
+    source   = posix.system {}
   }
 }

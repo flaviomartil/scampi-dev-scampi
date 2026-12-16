@@ -38,7 +38,7 @@ import "std/local"
 let host = local.target { name = "local" }
 
 std.deploy(name = "test", targets = [host]) {
-  posix.copy { src = posix.source_local { path = "/a" }, dest = "/b", perm = "0644", owner = "u", group = "g" }
+  posix.copy { src = posix.file { path = "/a" }, dest = "/b", perm = "0644", owner = "u", group = "g" }
 }`,
 
 		// missing required copy fields
@@ -50,7 +50,7 @@ import "std/local"
 let host = local.target { name = "local" }
 
 std.deploy(name = "test", targets = [host]) {
-  posix.copy { src = posix.source_local { path = "a" }, dest = "b" }
+  posix.copy { src = posix.file { path = "a" }, dest = "b" }
 }`,
 
 		// missing required symlink fields
@@ -74,7 +74,7 @@ import "std/local"
 let host = local.target { name = "local" }
 
 std.deploy(name = "test", targets = [host]) {
-  posix.template { src = posix.source_local { path = "a" }, dest = "b" }
+  posix.template { src = posix.file { path = "a" }, dest = "b" }
 }`,
 
 		// run step with check/apply
@@ -146,7 +146,7 @@ import "std/local"
 let host = local.target { name = "local" }
 
 std.deploy(name = "test", targets = [host]) {
-  posix.pkg { packages = ["nginx"], state = posix.PkgState.present, source = posix.pkg_system {} }
+  posix.pkg { packages = ["nginx"], state = posix.PkgState.present, source = posix.system {} }
 }`,
 
 		// pkg step with invalid state
@@ -158,7 +158,7 @@ import "std/local"
 let host = local.target { name = "local" }
 
 std.deploy(name = "test", targets = [host]) {
-  posix.pkg { packages = ["nginx"], state = "bogus", source = posix.pkg_system {} }
+  posix.pkg { packages = ["nginx"], state = "bogus", source = posix.system {} }
 }`,
 
 		// service step
@@ -372,7 +372,7 @@ import "std/local"
 let host = local.target { name = "local" }
 
 std.deploy(name = "test", targets = [host]) {
-  posix.unarchive { src = posix.source_local { path = "/data.tar.gz" }, dest = "/output" }
+  posix.unarchive { src = posix.file { path = "/data.tar.gz" }, dest = "/output" }
 }`,
 
 		// unarchive step missing required fields
@@ -384,7 +384,7 @@ import "std/local"
 let host = local.target { name = "local" }
 
 std.deploy(name = "test", targets = [host]) {
-  posix.unarchive { src = posix.source_local { path = "/data.tar.gz" } }
+  posix.unarchive { src = posix.file { path = "/data.tar.gz" } }
 }`,
 
 		// container.instance step

@@ -7,7 +7,9 @@ import "std"
 // Opaque types
 // -----------------------------------------------------------------------------
 
-pub type Source
+// Source lives in std: its constructors are spread across the modules
+// for whatever each one depends on (std.inline, posix.file, http.url),
+// so no single module owns the type.
 pub type PkgSource
 
 // Enums
@@ -25,23 +27,26 @@ pub enum FirewallProto { tcp, udp }
 // Source composables
 // -----------------------------------------------------------------------------
 
-pub decl source_local(path: string) Source
-pub decl source_inline(content: string) Source
-pub decl source_remote(url: string, checksum: string?) Source
-// source_target reads from a path on the target itself — useful when
-// a previous step on the same target produced a file you want to
-// install elsewhere with managed perms / owner. Symlink covers most
-// cases; use this when you need two independent copies.
-pub decl source_target(@std.path(absolute=true) path: string) Source
+// Content read from a file on the controller, resolved relative to the
+// calling scampi file. For a string you need during evaluation rather
+// than at deploy time, use std.read_file.
+pub decl file(path: string) std.Source
+// target_file reads from a path on the target itself, useful when a
+// previous step on the same target produced a file you want to install
+// elsewhere with managed perms / owner. Symlink covers most cases; use
+// this when you need two independent copies.
+pub decl target_file(@std.path(absolute=true) path: string) std.Source
 
-pub decl pkg_system() PkgSource
-pub decl pkg_apt_repo(
+// PkgSource stays in posix: package management really is posix-family,
+// so the module already names what these depend on.
+pub decl system() PkgSource
+pub decl apt_repo(
   url:        string
   key_url:    string
   components: list[string]?
   suite:      string?
 ) PkgSource
-pub decl pkg_dnf_repo(
+pub decl dnf_repo(
   url:     string
   key_url: string?
 ) PkgSource
@@ -51,7 +56,7 @@ pub decl pkg_dnf_repo(
 
 // Copy files with owner and permission management
 pub decl copy(
-  src:       Source
+  src:       std.Source
   @std.path(absolute=true)
   dest:      string
   @std.filemode
@@ -106,7 +111,7 @@ pub decl symlink(
 
 // Render templates with data substitution and owner/permission management
 pub decl template(
-  src:       Source
+  src:       std.Source
   @std.path(absolute=true)
   dest:      string
   data:      any?
@@ -131,7 +136,7 @@ pub decl template(
 
 // Extract an archive to a target directory with optional recursive unpacking
 pub decl unarchive(
-  src:       Source
+  src:       std.Source
   @std.path(absolute=true)
   dest:      string
   // nested archive recursion (-1 = unlimited, 0 = top only)

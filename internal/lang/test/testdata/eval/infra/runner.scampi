@@ -5,6 +5,7 @@ module main
 import "std"
 import "std/posix"
 import "std/ssh"
+import "std/http"
 
 let vps = ssh.target {
   name = "vps"
@@ -33,16 +34,16 @@ std.deploy(name = "runner", targets = [vps]) {
 
   posix.pkg {
     packages = ["git", "shellcheck", "curl", "nodejs", "npm", "gcc", "libc6-dev", "jq"]
-    source   = posix.pkg_system {}
+    source   = posix.system {}
   }
 
   // Go
   posix.unarchive {
-    src  = posix.source_remote { url = go_url }
+    src  = http.url { url = go_url }
     dest = "/usr/local"
   }
   posix.copy {
-    src   = posix.source_inline { content = "export PATH=\"/usr/local/go/bin:$PATH\"\n" }
+    src   = std.inline { content = "export PATH=\"/usr/local/go/bin:$PATH\"\n" }
     dest  = "/etc/profile.d/go.sh"
     perm  = "0644"
     owner = "root"
@@ -52,7 +53,7 @@ std.deploy(name = "runner", targets = [vps]) {
 
   // just
   posix.unarchive {
-    src  = posix.source_remote { url = just_url }
+    src  = http.url { url = just_url }
     dest = "/usr/local/bin"
   }
 
@@ -65,14 +66,14 @@ std.deploy(name = "runner", targets = [vps]) {
       "docker-buildx-plugin",
       "docker-compose-plugin",
     ]
-    source   = posix.pkg_apt_repo {
+    source   = posix.apt_repo {
       url        = "https://download.docker.com/linux/debian"
       key_url    = "https://download.docker.com/linux/debian/gpg"
       components = ["stable"]
     }
   }
   posix.copy {
-    src       = posix.source_inline { content = "{\"features\":{\"buildkit\":true}}\n" }
+    src       = std.inline { content = "{\"features\":{\"buildkit\":true}}\n" }
     dest      = "/etc/docker/daemon.json"
     perm      = "0644"
     owner     = "root"
@@ -92,7 +93,7 @@ std.deploy(name = "runner", targets = [vps]) {
 
   // Runner binary
   posix.copy {
-    src   = posix.source_remote { url = runner_url }
+    src   = http.url { url = runner_url }
     dest  = "/usr/local/bin/forgejo-runner"
     perm  = "0755"
     owner = "root"
@@ -107,7 +108,7 @@ std.deploy(name = "runner", targets = [vps]) {
   }
 
   posix.copy {
-    src       = posix.source_local { path = "./files/forgejo-runner-config.yml" }
+    src       = posix.file { path = "./files/forgejo-runner-config.yml" }
     dest      = "/var/lib/forgejo-runner/config.yml"
     perm      = "0640"
     owner     = "forgejo-runner"
@@ -116,7 +117,7 @@ std.deploy(name = "runner", targets = [vps]) {
   }
 
   posix.copy {
-    src       = posix.source_local { path = "./files/forgejo-runner.service" }
+    src       = posix.file { path = "./files/forgejo-runner.service" }
     dest      = "/etc/systemd/system/forgejo-runner.service"
     perm      = "0644"
     owner     = "root"

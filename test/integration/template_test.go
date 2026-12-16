@@ -27,7 +27,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.template {
     desc = "inspect-src"
-    src = posix.source_local { path = "/tmpl.txt" }
+    src = posix.file { path = "/tmpl.txt" }
     dest = "/out.txt"
     data = {
       "values": {
@@ -99,7 +99,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.template {
     desc = "inspect-inline"
-    src = posix.source_inline { content = "Port: {{.port}}" }
+    src = std.inline { content = "Port: {{.port}}" }
     dest = "/app.conf"
     data = {
       "values": {
@@ -169,7 +169,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.template {
     desc = "render-test"
-    src = posix.source_local { path = "/tmpl.txt" }
+    src = posix.file { path = "/tmpl.txt" }
     dest = "/out.txt"
     data = {
       "values": {
@@ -259,7 +259,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.template {
     desc = "inline-template"
-    src = posix.source_inline { content = "Inline: {{.msg}}" }
+    src = std.inline { content = "Inline: {{.msg}}" }
     dest = "/out.txt"
     data = {
       "values": {
@@ -328,7 +328,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.template {
     desc = "env-override"
-    src = posix.source_inline { content = "Port: {{.port}}" }
+    src = std.inline { content = "Port: {{.port}}" }
     dest = "/out.txt"
     data = {
       "values": {
@@ -402,7 +402,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.template {
     desc = "env-default"
-    src = posix.source_inline { content = "Port: {{.port}}" }
+    src = std.inline { content = "Port: {{.port}}" }
     dest = "/out.txt"
     data = {
       "values": {
@@ -475,7 +475,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.template {
     desc = "idempotent"
-    src = posix.source_inline { content = "static content" }
+    src = std.inline { content = "static content" }
     dest = "/out.txt"
     perm = "0644"
     owner = "user"
@@ -540,7 +540,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.template {
     desc = "content-change"
-    src = posix.source_inline { content = "new content" }
+    src = std.inline { content = "new content" }
     dest = "/out.txt"
     perm = "0644"
     owner = "user"
@@ -615,7 +615,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.template {
     desc = "parse-error"
-    src = posix.source_inline { content = "{{.unclosed" }
+    src = std.inline { content = "{{.unclosed" }
     dest = "/out.txt"
     perm = "0644"
     owner = "user"
@@ -683,7 +683,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.template {
     desc = "exec-error"
-    src = posix.source_inline { content = "{{len .missing}}" }
+    src = std.inline { content = "{{len .missing}}" }
     dest = "/out.txt"
     perm = "0644"
     owner = "user"
@@ -750,7 +750,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.template {
     desc = "source-missing"
-    src = posix.source_local { path = "/nonexistent.txt" }
+    src = posix.file { path = "/nonexistent.txt" }
     dest = "/out.txt"
     perm = "0644"
     owner = "user"
@@ -818,7 +818,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.template {
     desc = "env-key-missing"
-    src = posix.source_inline { content = "{{.port}}" }
+    src = std.inline { content = "{{.port}}" }
     dest = "/out.txt"
     data = {
       "values": {
@@ -894,7 +894,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.template {
     desc = "dest-dir-missing"
-    src = posix.source_inline { content = "content" }
+    src = std.inline { content = "content" }
     dest = "/nonexistent/dir/out.txt"
     perm = "0644"
     owner = "user"
@@ -961,7 +961,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.template {
     desc = "mode-change"
-    src = posix.source_inline { content = "content" }
+    src = std.inline { content = "content" }
     dest = "/out.txt"
     perm = "0755"
     owner = "user"
@@ -1026,7 +1026,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.template {
     desc = "owner-change"
-    src = posix.source_inline { content = "content" }
+    src = std.inline { content = "content" }
     dest = "/out.txt"
     perm = "0644"
     owner = "newuser"
@@ -1092,7 +1092,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.template {
     desc = "multi-values"
-    src = posix.source_inline { content = "{{.host}}:{{.port}} - {{.name}}" }
+    src = std.inline { content = "{{.host}}:{{.port}} - {{.name}}" }
     dest = "/out.txt"
     data = {
       "values": {
@@ -1159,7 +1159,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.template {
     desc = "no-data"
-    src = posix.source_inline { content = "static template" }
+    src = std.inline { content = "static template" }
     dest = "/out.txt"
     perm = "0644"
     owner = "user"
@@ -1219,7 +1219,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.template {
     desc = "nested"
-    src = posix.source_inline { content = "{{.server.host}}:{{.server.port}}" }
+    src = std.inline { content = "{{.server.host}}:{{.server.port}}" }
     dest = "/out.txt"
     data = {
       "values": {
@@ -1287,7 +1287,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.template {
     desc = "multi-env"
-    src = posix.source_inline { content = "{{.host}}:{{.port}}" }
+    src = std.inline { content = "{{.host}}:{{.port}}" }
     dest = "/out.txt"
     data = {
       "values": {
@@ -1359,7 +1359,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.template {
     desc = "partial-env"
-    src = posix.source_inline { content = "{{.host}}:{{.port}}" }
+    src = std.inline { content = "{{.host}}:{{.port}}" }
     dest = "/out.txt"
     data = {
       "values": {
@@ -1432,7 +1432,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.template {
     desc = "write-fail"
-    src = posix.source_inline { content = "content" }
+    src = std.inline { content = "content" }
     dest = "/out.txt"
     perm = "0644"
     owner = "user"

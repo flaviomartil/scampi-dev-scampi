@@ -12,7 +12,7 @@ std.deploy(name = "main", targets = [host]) {
     perm  = "0644"
     owner = "root"
     group = "root"
-    src   = posix.source_inline { content = "hello" }
+    src   = std.inline { content = "hello" }
     data  = {"values": "nope"}
   }
 }

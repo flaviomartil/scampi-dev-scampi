@@ -372,7 +372,7 @@ func secretEnvBuiltin(envLookup func(string) (string, bool), redactor *secret.Re
 
 // stdReadFileBuiltin returns a BuiltinFunc for std.read_file(path).
 // Reads a UTF-8 file from the controller side, resolved relative to the
-// calling config's directory (matching `posix.source_local`'s
+// calling config's directory (matching `posix.file`'s
 // resolution). Trims one trailing newline - the typical case is
 // "ssh-key\n" or "config\n" where the literal newline isn't part of
 // the value.

@@ -225,9 +225,9 @@ func (op *renderTemplateOp) getTemplateContent(
 		data []byte
 		err  error
 	)
-	if op.srcRef.Kind == spec.SourceTarget {
+	if op.srcRef.Kind == spec.SourceTargetFile {
 		// Read from the target itself (#286). Same payoff as
-		// posix.copy + source_target - the template can pull its
+		// posix.copy + posix.target_file - the template can pull its
 		// source from a file produced by an earlier step on the
 		// same target.
 		fsTgt := target.Must[target.Filesystem](renderTemplateID, tgt)

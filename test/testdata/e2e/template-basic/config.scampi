@@ -9,7 +9,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.template {
     desc  = "render greeting"
-    src   = posix.source_local { path = "/tmpl/greeting.txt" }
+    src   = posix.file { path = "/tmpl/greeting.txt" }
     dest  = "/tmp/greeting.txt"
     data  = {
       "values": {

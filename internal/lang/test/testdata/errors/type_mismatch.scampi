@@ -2,4 +2,4 @@ module main
 
 import "std/posix"
 
-posix.pkg { packages = 42, source = posix.pkg_system {} }
+posix.pkg { packages = 42, source = posix.system {} }

@@ -9,7 +9,7 @@ let mock = test.target_in_memory(
   name = "mock",
   initial = test.InitialState {
     files = {
-      "/etc/existing.conf": posix.source_inline { content = "old content" },
+      "/etc/existing.conf": std.inline { content = "old content" },
     },
   },
   expect = test.ExpectedState {
@@ -25,7 +25,7 @@ std.deploy(name = "files", targets = [mock]) {
   posix.copy {
     desc  = "write config"
     dest  = "/etc/app.conf"
-    src   = posix.source_inline { content = "server_name example.com\nlisten 80\n" }
+    src   = std.inline { content = "server_name example.com\nlisten 80\n" }
     perm  = "0644"
     owner = "root"
     group = "root"

@@ -108,7 +108,7 @@ func seedFiles(mock *target.MemTarget, raw eval.Value) {
 			continue
 		}
 		// File values are source composables - for the simple
-		// `posix.source_inline { content = "..." }` case the
+		// `std.inline { content = "..." }` case the
 		// content is a literal string we can drop straight into
 		// the mock's Files map. Other source kinds are seeded as
 		// empty placeholders for now (Phase 5 follow-up).

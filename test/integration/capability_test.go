@@ -73,7 +73,7 @@ std.deploy(name = "test", targets = [host]) {
   posix.pkg {
     packages = ["foo"]
     state = posix.PkgState.latest
-    source = posix.pkg_system {}
+    source = posix.system {}
   }
 }
 `, harness.NewPkgOnlyTarget())
@@ -120,7 +120,7 @@ let host = local.target { name = "local" }
 
 std.deploy(name = "test", targets = [host]) {
   posix.copy {
-    src = posix.source_local { path = "/a" }
+    src = posix.file { path = "/a" }
     dest = "/b"
     perm = "0644"
     owner = "user"

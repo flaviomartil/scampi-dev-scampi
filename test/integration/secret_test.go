@@ -35,7 +35,7 @@ let resolver = secrets.from_file(path = "/secrets.json")
 std.deploy(name = "test", targets = [host]) {
   posix.template {
     desc = "secret-template"
-    src = posix.source_inline { content = "pass={{.db_pass}}" }
+    src = std.inline { content = "pass={{.db_pass}}" }
     dest = "/out.txt"
     data = {
       "values": {
@@ -92,7 +92,7 @@ let resolver = secrets.from_file(path = "/secrets.json")
 std.deploy(name = "test", targets = [host]) {
   posix.template {
     desc = "missing-secret"
-    src = posix.source_inline { content = "{{.token}}" }
+    src = std.inline { content = "{{.token}}" }
     dest = "/out.txt"
     data = {
       "values": {
@@ -139,7 +139,7 @@ let resolver = secrets.from_file(path = "/my-secrets.json")
 std.deploy(name = "test", targets = [host]) {
   posix.template {
     desc = "explicit-backend"
-    src = posix.source_inline { content = "token={{.api_token}}" }
+    src = std.inline { content = "token={{.api_token}}" }
     dest = "/out.txt"
     data = {
       "values": {
@@ -225,7 +225,7 @@ let second = secrets.from_file(path = "/secrets2.json")
 std.deploy(name = "test", targets = [host]) {
   posix.template {
     desc = "multi-resolver"
-    src = posix.source_inline { content = "a={{.a}} b={{.b}}" }
+    src = std.inline { content = "a={{.a}} b={{.b}}" }
     dest = "/out.txt"
     data = {
       "values": {
@@ -315,7 +315,7 @@ let resolver = secrets.from_age(path = "/secrets.age.json")
 std.deploy(name = "test", targets = [host]) {
   posix.template {
     desc = "age-secret"
-    src = posix.source_inline { content = "pass={{.db_pass}}" }
+    src = std.inline { content = "pass={{.db_pass}}" }
     dest = "/out.txt"
     data = {
       "values": {
@@ -377,7 +377,7 @@ let resolver = secrets.from_age(path = "/secrets.age.json")
 std.deploy(name = "test", targets = [host]) {
   posix.template {
     desc = "missing-age-secret"
-    src = posix.source_inline { content = "{{.token}}" }
+    src = std.inline { content = "{{.token}}" }
     dest = "/out.txt"
     data = {
       "values": {
@@ -429,7 +429,7 @@ let resolver = secrets.from_age(path = "/secrets.age.json")
 std.deploy(name = "test", targets = [host]) {
   posix.template {
     desc = "placeholder-secret"
-    src = posix.source_inline { content = "pass={{.db_pass}}" }
+    src = std.inline { content = "pass={{.db_pass}}" }
     dest = "/out.txt"
     data = {
       "values": {

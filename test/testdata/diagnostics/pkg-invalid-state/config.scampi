@@ -7,5 +7,5 @@ import "std/local"
 let host = local.target { name = "host" }
 
 std.deploy(name = "main", targets = [host]) {
-  posix.pkg { packages = ["vim"], state = "purge", source = posix.pkg_system {} }
+  posix.pkg { packages = ["vim"], state = "purge", source = posix.system {} }
 }

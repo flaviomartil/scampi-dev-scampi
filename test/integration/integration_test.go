@@ -63,7 +63,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.copy {
     desc = "copy-test"
-    src = posix.source_local { path = "/src.txt" }
+    src = posix.file { path = "/src.txt" }
     dest = "/dest.txt"
     perm = "0644"
     owner = "testuser"
@@ -132,7 +132,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.copy {
     desc = "idempotent-copy"
-    src = posix.source_local { path = "/src.txt" }
+    src = posix.file { path = "/src.txt" }
     dest = "/dest.txt"
     perm = "0644"
     owner = "owner"
@@ -185,7 +185,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.copy {
     desc = "copy-1"
-    src = posix.source_local { path = "/src-a.txt" }
+    src = posix.file { path = "/src-a.txt" }
     dest = "/dest-a.txt"
     perm = "0644"
     owner = "user"
@@ -193,7 +193,7 @@ std.deploy(name = "test", targets = [host]) {
   }
   posix.copy {
     desc = "copy-2"
-    src = posix.source_local { path = "/src-b.txt" }
+    src = posix.file { path = "/src-b.txt" }
     dest = "/dest-b.txt"
     perm = "0600"
     owner = "user"
@@ -265,7 +265,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.copy {
     desc = "will-fail"
-    src = posix.source_local { path = "/src.txt" }
+    src = posix.file { path = "/src.txt" }
     dest = "/dest.txt"
     perm = "0644"
     owner = "user"
@@ -319,7 +319,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.copy {
     desc = "source-fail"
-    src = posix.source_local { path = "/missing.txt" }
+    src = posix.file { path = "/missing.txt" }
     dest = "/dest.txt"
     perm = "0644"
     owner = "user"
@@ -381,7 +381,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.copy {
     desc = "first-fails"
-    src = posix.source_local { path = "/src-a.txt" }
+    src = posix.file { path = "/src-a.txt" }
     dest = "/dest-a.txt"
     perm = "0644"
     owner = "user"
@@ -389,7 +389,7 @@ std.deploy(name = "test", targets = [host]) {
   }
   posix.copy {
     desc = "never-runs"
-    src = posix.source_local { path = "/src-b.txt" }
+    src = posix.file { path = "/src-b.txt" }
     dest = "/dest-b.txt"
     perm = "0644"
     owner = "user"
@@ -445,7 +445,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.copy {
     desc = "update-content"
-    src = posix.source_local { path = "/src.txt" }
+    src = posix.file { path = "/src.txt" }
     dest = "/dest.txt"
     perm = "0644"
     owner = "user"
@@ -510,7 +510,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.copy {
     desc = "update-mode"
-    src = posix.source_local { path = "/src.txt" }
+    src = posix.file { path = "/src.txt" }
     dest = "/dest.txt"
     perm = "0755"
     owner = "user"
@@ -564,7 +564,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.copy {
     desc = "update-owner"
-    src = posix.source_local { path = "/src.txt" }
+    src = posix.file { path = "/src.txt" }
     dest = "/dest.txt"
     perm = "0644"
     owner = "newuser"
@@ -617,7 +617,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.copy {
     desc = "retry-test"
-    src = posix.source_local { path = "/src.txt" }
+    src = posix.file { path = "/src.txt" }
     dest = "/dest.txt"
     perm = "0644"
     owner = "user"
@@ -693,7 +693,7 @@ std.deploy(name = "test", targets = [host]) {
 
   posix.copy {
     desc = "config-file"
-    src = posix.source_local { path = "/src.txt" }
+    src = posix.file { path = "/src.txt" }
     dest = "/dest.txt"
     perm = "0644"
     owner = "user"
@@ -746,7 +746,7 @@ std.deploy(name = "test", targets = [host]) {
 
   posix.copy {
     desc = "config-file"
-    src = posix.source_local { path = "/src.txt" }
+    src = posix.file { path = "/src.txt" }
     dest = "/dest.txt"
     perm = "0644"
     owner = "user"
@@ -799,7 +799,7 @@ std.deploy(name = "test", targets = [host]) {
 
   posix.copy {
     desc = "config-file"
-    src = posix.source_local { path = "/src.txt" }
+    src = posix.file { path = "/src.txt" }
     dest = "/dest.txt"
     perm = "0644"
     owner = "user"
@@ -857,7 +857,7 @@ std.deploy(name = "test", targets = [host]) {
 
   posix.copy {
     desc = "config-a"
-    src = posix.source_local { path = "/src-a.txt" }
+    src = posix.file { path = "/src-a.txt" }
     dest = "/dest-a.txt"
     perm = "0644"
     owner = "user"
@@ -866,7 +866,7 @@ std.deploy(name = "test", targets = [host]) {
   }
   posix.copy {
     desc = "config-b"
-    src = posix.source_local { path = "/src-b.txt" }
+    src = posix.file { path = "/src-b.txt" }
     dest = "/dest-b.txt"
     perm = "0644"
     owner = "user"
@@ -925,7 +925,7 @@ std.deploy(name = "test", targets = [host]) {
 
   posix.copy {
     desc = "config-file"
-    src = posix.source_local { path = "/src.txt" }
+    src = posix.file { path = "/src.txt" }
     dest = "/dest.txt"
     perm = "0644"
     owner = "user"
@@ -984,7 +984,7 @@ std.deploy(name = "test", targets = [host]) {
 
   posix.copy {
     desc = "config-file"
-    src = posix.source_local { path = "/src.txt" }
+    src = posix.file { path = "/src.txt" }
     dest = "/dest.txt"
     perm = "0644"
     owner = "user"
@@ -1047,7 +1047,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.copy {
     desc = "config-file"
-    src = posix.source_local { path = "/src.txt" }
+    src = posix.file { path = "/src.txt" }
     dest = "/dest.txt"
     perm = "0644"
     owner = "user"
@@ -1096,7 +1096,7 @@ std.deploy(name = "test", targets = [host]) {
 
   posix.copy {
     desc = "config-file"
-    src = posix.source_local { path = "/src.txt" }
+    src = posix.file { path = "/src.txt" }
     dest = "/dest.txt"
     perm = "0644"
     owner = "user"
@@ -1144,7 +1144,7 @@ std.deploy(name = "test", targets = [host]) {
 
   posix.copy {
     desc = "config-file"
-    src = posix.source_local { path = "/src.txt" }
+    src = posix.file { path = "/src.txt" }
     dest = "/dest.txt"
     perm = "0644"
     owner = "user"
@@ -1203,7 +1203,7 @@ std.deploy(name = "test", targets = [host]) {
   let deploy_app = [
     posix.copy {
       desc = "app-conf"
-      src = posix.source_local { path = "/app.conf" }
+      src = posix.file { path = "/app.conf" }
       dest = "/app.conf.deployed"
       perm = "0644"
       owner = "user"
@@ -1217,7 +1217,7 @@ std.deploy(name = "test", targets = [host]) {
 
   posix.copy {
     desc = "config-file"
-    src = posix.source_local { path = "/src.txt" }
+    src = posix.file { path = "/src.txt" }
     dest = "/dest.txt"
     perm = "0644"
     owner = "user"
@@ -1275,7 +1275,7 @@ std.deploy(name = "test", targets = [host]) {
   let deploy_app = [
     posix.copy {
       desc = "app-conf"
-      src = posix.source_local { path = "/app.conf" }
+      src = posix.file { path = "/app.conf" }
       dest = "/app.conf.deployed"
       perm = "0644"
       owner = "user"
@@ -1290,7 +1290,7 @@ std.deploy(name = "test", targets = [host]) {
 
   posix.copy {
     desc = "config-file"
-    src = posix.source_local { path = "/src.txt" }
+    src = posix.file { path = "/src.txt" }
     dest = "/dest.txt"
     perm = "0644"
     owner = "user"

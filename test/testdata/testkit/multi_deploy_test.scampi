@@ -35,7 +35,7 @@ std.deploy(name = "base", targets = [mock]) {
   posix.dir { path = "/var/log/app" }
   posix.pkg {
     packages = ["curl"]
-    source   = posix.pkg_system {}
+    source   = posix.system {}
   }
 }
 
@@ -44,7 +44,7 @@ std.deploy(name = "app", targets = [mock]) {
   posix.copy {
     desc  = "app config"
     dest  = "/etc/app/config.yml"
-    src   = posix.source_inline { content = "debug: false\nport: 3000\n" }
+    src   = std.inline { content = "debug: false\nport: 3000\n" }
     perm  = "0644"
     owner = "root"
     group = "root"

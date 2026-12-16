@@ -24,10 +24,10 @@ import "std/test/matchers"
 
 // State seeded into a mock target before the deploy runs. Reuses the
 // same source composables real configs use — files take a
-// posix.Source, services take posix.ServiceState, etc. There's no
+// std.Source, services take posix.ServiceState, etc. There's no
 // test-only language for "how to provide content".
 pub type InitialState {
-  files:    map[string, posix.Source]?
+  files:    map[string, std.Source]?
   packages: list[string]?
   services: map[string, posix.ServiceState]?
   dirs:     list[string]?

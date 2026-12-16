@@ -95,11 +95,11 @@ let web = ssh.target { name = "web", host = "app.example.com", user = "deploy" }
 std.deploy(name = "webserver", targets = [web]) {
   posix.pkg {
     packages = ["nginx", "certbot"]
-    source   = posix.pkg_system {}
+    source   = posix.system {}
   }
 
   posix.copy {
-    src   = posix.source_local { path = "./nginx.conf" }
+    src   = posix.file { path = "./nginx.conf" }
     dest  = "/etc/nginx/nginx.conf"
     perm  = "0644", owner = "root", group = "root"
   }
@@ -194,7 +194,7 @@ std.deploy(name = "demo", targets = [machine]) {
 
   posix.copy {
     desc  = "release readme"
-    src   = posix.source_inline { content = "welcome to scampi\n" }
+    src   = std.inline { content = "welcome to scampi\n" }
     dest  = "/tmp/scampi-demo/releases/v1/README"
     perm  = "0644", owner = "root", group = "root"
   }

@@ -4,7 +4,7 @@ import "std"
 import "std/posix"
 
 posix.copy {
-  src   = posix.source_inline { content = "x" }
+  src   = std.inline { content = "x" }
   dest  = "/dest.txt"
   perm  = "0644"
   owner = "root"
