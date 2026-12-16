@@ -5,6 +5,8 @@ package cli
 import (
 	"strings"
 	"testing"
+
+	"scampi.dev/scampi/internal/signal"
 )
 
 func Test_CaretPadding_MirrorsSourceWhitespace(t *testing.T) {
@@ -78,7 +80,7 @@ func Test_CaretPadding_MirrorsSourceWhitespace(t *testing.T) {
 // the useColor gate, so piped output and --color=never both carried literal
 // escape bytes.
 func Test_RenderSnippetBody_OmitsAnsiWhenColorDisabled(t *testing.T) {
-	f := newFormatter(fancyGlyphs, false, nil, nil)
+	f := newFormatter(fancyGlyphs, false, nil, nil, signal.Quiet)
 
 	var b strings.Builder
 	f.renderSnippetBody(&b, snippet{
@@ -98,7 +100,7 @@ func Test_RenderSnippetBody_OmitsAnsiWhenColorDisabled(t *testing.T) {
 // With color on, the gutter must still be colored: the fix must not silently
 // drop the styling it was meant to apply.
 func Test_RenderSnippetBody_KeepsAnsiWhenColorEnabled(t *testing.T) {
-	f := newFormatter(fancyGlyphs, true, nil, nil)
+	f := newFormatter(fancyGlyphs, true, nil, nil, signal.Quiet)
 
 	var b strings.Builder
 	f.renderSnippetBody(&b, snippet{

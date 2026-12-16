@@ -16,6 +16,7 @@ import (
 	"scampi.dev/scampi/internal/render/ansi"
 	"scampi.dev/scampi/internal/render/template"
 	"scampi.dev/scampi/internal/secret"
+	"scampi.dev/scampi/internal/signal"
 	"scampi.dev/scampi/internal/spec"
 )
 
@@ -29,14 +30,27 @@ type snippet struct {
 }
 
 type formatter struct {
-	glyphs   glyphSet
-	useColor bool
-	store    *diagnostic.InputStore
-	redactor *secret.Redactor
+	glyphs    glyphSet
+	useColor  bool
+	store     *diagnostic.InputStore
+	redactor  *secret.Redactor
+	verbosity signal.Verbosity
 }
 
-func newFormatter(glyphs glyphSet, useColor bool, store *diagnostic.InputStore, redactor *secret.Redactor) *formatter {
-	return &formatter{glyphs: glyphs, useColor: useColor, store: store, redactor: redactor}
+func newFormatter(
+	glyphs glyphSet,
+	useColor bool,
+	store *diagnostic.InputStore,
+	redactor *secret.Redactor,
+	verbosity signal.Verbosity,
+) *formatter {
+	return &formatter{
+		glyphs:    glyphs,
+		useColor:  useColor,
+		store:     store,
+		redactor:  redactor,
+		verbosity: verbosity,
+	}
 }
 
 // redact returns s with any registered secret values replaced by the
@@ -118,6 +132,17 @@ func (f *formatter) fmtTemplate(
 				f.fmtfMsgTo(&buf, helpCol, "     %s", l)
 			}
 		}
+	}
+
+	// The code goes last and only at -v and above. It is the stable
+	// identifier for looking an error up, not something to scan past: putting
+	// it in the message prefix cost 28 of 80 columns before the text even
+	// started, which is where the reader actually looks first.
+	// One line, unlike hint and help: a code is a single short token, so the
+	// label-then-indented-body shape those use would waste a line.
+	if f.verbosity >= signal.V && tmpl.ID != "" {
+		buf.WriteString("\n    ")
+		f.fmtfMsgTo(&buf, helpCol, "%s code:  %s", glyphL(f.glyphs.help), tmpl.ID)
 	}
 
 	return strings.Split(strings.TrimSpace(buf.String()), "\n")

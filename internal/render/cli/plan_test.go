@@ -97,7 +97,7 @@ func Test_Plan_MatchesGolden(t *testing.T) {
 		t.Run(gs.name, func(t *testing.T) {
 			var b strings.Builder
 			for _, c := range combos {
-				f := newFormatter(gs.glyphs, false, nil, nil) // color off -> plain
+				f := newFormatter(gs.glyphs, false, nil, nil, signal.Quiet) // color off -> plain
 				pr := newPlanRenderer(gs.glyphs, c.w, c.v, f)
 				b.WriteString("=== " + c.name + " (cols=" + strconv.Itoa(c.w) + ") ===\n")
 				for _, e := range pr.renderPlan(fixture) {
@@ -158,7 +158,7 @@ func Test_Plan_RedactsSecretsBeforeEliding(t *testing.T) {
 	// Narrow enough that the detail elides through the middle of the
 	// secret, which is the whole point.
 	for _, width := range []int{200, 70, 60, 52, 46} {
-		f := newFormatter(fancyGlyphs, false, nil, red)
+		f := newFormatter(fancyGlyphs, false, nil, red, signal.Quiet)
 		pr := newPlanRenderer(fancyGlyphs, width, signal.VV, f)
 
 		var b strings.Builder

@@ -20,9 +20,15 @@ func testCmd() *cli.Command {
 	var testPath string
 
 	return &cli.Command{
-		Name:         "test",
-		Usage:        "Run scampi test files",
-		ArgsUsage:    "[path]",
+		Name:      "test",
+		Usage:     "Run scampi test files",
+		ArgsUsage: "[path]",
+		Description: `Runs every *_test.scampi under path, or the current
+directory when path is omitted.
+
+A test declares mock targets, applies a config against them, and asserts
+on the resulting state. Nothing real is touched, so a suite runs in
+milliseconds and needs no containers.`,
 		OnUsageError: onUsageError,
 		Before:       requireMaxArgs(1),
 		Arguments: []cli.Argument{

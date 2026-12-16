@@ -62,8 +62,10 @@ func main() {
 	}
 
 	scampi := &cli.Command{
-		Name:                   "scampi",
-		Usage:                  "Declarative task execution for local and remote systems",
+		Name: "scampi",
+		// Matches README.md and the site. "task execution" described an
+		// earlier, more imperative idea of what this is.
+		Usage:                  "Declarative system convergence engine",
 		Version:                version,
 		HideVersion:            true,
 		UseShortOptionHandling: true,
@@ -87,8 +89,11 @@ func main() {
 				},
 			},
 			&cli.BoolFlag{
-				Name:  flagVerbosity,
-				Usage: "increase verbosity (-v, -vv, -vvv)",
+				Name: flagVerbosity,
+				// The ladder ends at -vv by design: quiet says whether it
+				// converged, -v says why, -vv says how. Advertising -vvv
+				// promised a level that does nothing.
+				Usage: "increase verbosity: -v for why, -vv for how",
 			},
 			&cli.StringFlag{
 				Name:  flagCPUProfile,

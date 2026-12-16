@@ -94,7 +94,7 @@ func New(opts Options, store *diagnostic.InputStore) *CLI {
 
 	width, height, isTTY := terminalInfo(out)
 	useColor := shouldUseColor(opts.ColorMode, isTTY)
-	fmt := newFormatter(glyphs, useColor, store, opts.Redactor)
+	fmt := newFormatter(glyphs, useColor, store, opts.Redactor, opts.Verbosity)
 
 	return &CLI{
 		opts:         opts,
@@ -663,7 +663,11 @@ func (c *CLI) renderDiagnostic(sev signal.Severity, scope string, tmpl event.Tem
 		panic(errs.BUG("unhandled diagnostic severity %d", sev))
 	}
 
-	label := "." + suffix
+	// No leading dot: it was residue of an older "N|kind.error" scheme and
+	// read as a prefix that failed to render. Severity stays spelled out
+	// alongside the glyph rather than relying on the glyph alone, which
+	// degrades to `x` vs `X` for error vs fatal under --ascii.
+	label := suffix
 
 	var events []renderEvent
 	for _, l := range c.formatter.fmtTemplate(tmpl, label, scope, glyph, col, colDiagHelp) {
