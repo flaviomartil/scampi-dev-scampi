@@ -114,6 +114,36 @@ Every step is built in — no plugins to install.
 | `local.target` | the machine scampi runs on |
 | `ssh.target`   | a remote host over SSH     |
 
-Source values like `posix.file { path = ... }` and
-`std.inline { content = ... }` compose into the file steps,
-so the same step works whether the bytes come from disk or inline.
+## Sources
+
+The file steps (`copy`, `template`, `unarchive`) take a source rather than
+a path, so the same step works whichever way the bytes arrive.
+
+| Source              | Content comes from                                       |
+| ------------------- | -------------------------------------------------------- |
+| `std.inline`        | the config itself                                        |
+| `posix.file`        | a file next to the config, on the machine running scampi |
+| `http.url`          | an HTTP fetch, cached locally, with an optional checksum |
+| `posix.target_file` | a path on the target being converged                     |
+
+Each one lives in the module for whatever it depends on, which is why
+they are not all in one place: `std.inline` needs nothing, `posix.file`
+needs a filesystem, and `http.url` needs the network. So
+`import "std/http"` is how a config says it reaches out.
+
+```scampi
+posix.copy {
+  src   = http.url {
+    url      = "https://example.com/tool"
+    checksum = "sha256:..."
+  }
+  dest  = "/usr/local/bin/tool"
+  perm  = "0755"
+  owner = "root"
+  group = "root"
+}
+```
+
+A source describes *where* content comes from; scampi resolves it while
+checking and applying. With a checksum, verifying an unchanged download
+makes no network call at all.
