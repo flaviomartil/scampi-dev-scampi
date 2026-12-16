@@ -5,6 +5,18 @@ module std
 pub type Step
 pub type Target
 pub type Deploy
+// How to tell that what a step started is actually serving. A step
+// carrying `ready` is not finished when the command returns, it is
+// finished when the probe passes.
+//
+// Constructors follow the same rule as Source: each lives in the module
+// for whatever it depends on. posix.command runs a command on the
+// target.
+//
+// Checked once, without waiting, during `check`: a converged host that is
+// running but not serving must not report converged. The interval and
+// timeout govern `apply` only, where the probe is polled.
+pub type Ready
 // Where a step's content comes from. The constructors live in the module
 // for whatever each one depends on, so the type lives here rather than
 // in any one of them: std.inline, posix.file, posix.target_file,

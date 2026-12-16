@@ -147,3 +147,38 @@ posix.copy {
 A source describes *where* content comes from; scampi resolves it while
 checking and applying. With a checksum, verifying an unchanged download
 makes no network call at all.
+
+## Readiness
+
+Starting a service is not the same as it serving. `systemctl start`
+returns as soon as systemd accepts the unit, which can be well before the
+thing inside is answering, and anything ordered after it would otherwise
+race ahead.
+
+Steps that start something take a `ready` probe, and are not finished
+until it passes:
+
+```scampi
+posix.service {
+  name  = "k3s"
+  state = posix.ServiceState.running
+  ready = posix.command {
+    check    = "k3s kubectl get --raw /readyz"
+    interval = "2s"
+    timeout  = "5m"
+  }
+}
+```
+
+`check` runs on the target and exit 0 means ready. `interval` and
+`timeout` apply while applying; during `check` the probe runs **once**
+without waiting, so a converged run costs one command rather than the
+timeout, and a host that is running but not serving is reported rather
+than passed over.
+
+If the probe never passes, the step fails. scampi converged everything
+the config declared and the result still does not serve, which means
+either the config is missing something the service needs or the fault is
+outside it.
+
+Available on `posix.service` and `posix.run`.

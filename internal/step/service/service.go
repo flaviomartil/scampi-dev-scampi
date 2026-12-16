@@ -5,6 +5,7 @@ package service
 import (
 	"scampi.dev/scampi/internal/errs"
 	"scampi.dev/scampi/internal/spec"
+	"scampi.dev/scampi/internal/step/sharedop"
 )
 
 // State represents the desired service state.
@@ -61,6 +62,7 @@ type (
 		Name     string
 		State    string
 		Enabled  bool
+		Ready    spec.ReadyRef
 		Provides []string
 		Requires []string
 	}
@@ -69,6 +71,7 @@ type (
 		name    string
 		state   State
 		enabled bool
+		ready   spec.ReadyRef
 		step    spec.DeclaredStep
 	}
 )
@@ -91,12 +94,24 @@ func (s Service) Plan(step spec.DeclaredStep) (spec.Step, error) {
 		name:    cfg.Name,
 		state:   parseState(cfg.State),
 		enabled: cfg.Enabled,
+		ready:   cfg.Ready,
 		step:    step,
 	}, nil
 }
 
 func (a *serviceStep) Desc() string { return a.desc }
 func (a *serviceStep) Kind() string { return "service" }
+
+// gated appends the readiness op, depending on the ops that precede it, so a
+// step is not finished until what it started is serving. Returns ops unchanged
+// when no gate was declared.
+func (a *serviceStep) gated(ops []spec.Op) []spec.Op {
+	gate := sharedop.NewReadyOp(a.ready, a.step.Fields["ready"].Value, a, ops...)
+	if gate == nil {
+		return ops
+	}
+	return append(ops, gate)
+}
 
 func (a *serviceStep) Ops() []spec.Op {
 	switch a.state {
@@ -106,7 +121,7 @@ func (a *serviceStep) Ops() []spec.Op {
 			nameSpan: a.step.Fields["name"].Value,
 		}
 		op.SetStep(a)
-		return []spec.Op{op}
+		return a.gated([]spec.Op{op})
 
 	case StateReloaded:
 		op := &reloadOp{
@@ -114,7 +129,7 @@ func (a *serviceStep) Ops() []spec.Op {
 			nameSpan: a.step.Fields["name"].Value,
 		}
 		op.SetStep(a)
-		return []spec.Op{op}
+		return a.gated([]spec.Op{op})
 
 	default:
 		activeOp := &ensureActiveOp{
@@ -131,6 +146,6 @@ func (a *serviceStep) Ops() []spec.Op {
 		}
 		enabledOp.SetStep(a)
 
-		return []spec.Op{activeOp, enabledOp}
+		return a.gated([]spec.Op{activeOp, enabledOp})
 	}
 }

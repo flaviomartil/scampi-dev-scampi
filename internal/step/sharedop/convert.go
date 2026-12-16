@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"reflect"
+	"time"
 
 	"scampi.dev/scampi/internal/lang/eval"
 	"scampi.dev/scampi/internal/linker"
@@ -17,7 +18,39 @@ import (
 func Converters() linker.ConverterMap {
 	return linker.ConverterMap{
 		reflect.TypeFor[spec.SourceRef](): ConvertSourceRef,
+		reflect.TypeFor[spec.ReadyRef]():  ConvertReadyRef,
 	}
+}
+
+// ConvertReadyRef converts a StructVal produced by a Ready constructor into a
+// spec.ReadyRef. Matched on the leaf decl name, like the Source constructors:
+// posix.command.
+func ConvertReadyRef(typeName string, fields map[string]eval.Value, _ linker.ConvertContext) (any, error) {
+	ref := spec.ReadyRef{}
+	if typeName != "command" {
+		return ref, nil
+	}
+	ref.Kind = spec.ReadyCommand
+	if c, ok := fields["check"].(*eval.StringVal); ok {
+		ref.Check = c.V
+	}
+	// The stub declares defaults, so eval materializes them before linking and
+	// a parse failure here means a value the checker should have rejected.
+	for field, dst := range map[string]*time.Duration{
+		"interval": &ref.Interval,
+		"timeout":  &ref.Timeout,
+	} {
+		s, ok := fields[field].(*eval.StringVal)
+		if !ok {
+			continue
+		}
+		d, err := time.ParseDuration(s.V)
+		if err != nil {
+			return nil, ReadyDurationError{Field: field, Value: s.V}
+		}
+		*dst = d
+	}
+	return ref, nil
 }
 
 // ConvertSourceRef converts a StructVal produced by any of the Source

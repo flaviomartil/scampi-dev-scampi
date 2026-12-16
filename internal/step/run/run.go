@@ -5,6 +5,7 @@ package run
 import (
 	"scampi.dev/scampi/internal/errs"
 	"scampi.dev/scampi/internal/spec"
+	"scampi.dev/scampi/internal/step/sharedop"
 )
 
 type (
@@ -15,6 +16,7 @@ type (
 		Check    string
 		Always   bool
 		Env      map[string]string
+		Ready    spec.ReadyRef
 		Provides []string
 		Requires []string
 	}
@@ -24,6 +26,7 @@ type (
 		check  string
 		always bool
 		env    map[string]string
+		ready  spec.ReadyRef
 		step   spec.DeclaredStep
 	}
 )
@@ -51,6 +54,7 @@ func (Run) Plan(step spec.DeclaredStep) (spec.Step, error) {
 		check:  cfg.Check,
 		always: cfg.Always,
 		env:    cfg.Env,
+		ready:  cfg.Ready,
 		step:   step,
 	}, nil
 }
@@ -80,5 +84,11 @@ func (a *runStep) Ops() []spec.Op {
 		env:    a.env,
 	}
 	op.SetStep(a)
+
+	// The gate depends on the command, so a run that starts something is not
+	// finished until that thing serves.
+	if gate := sharedop.NewReadyOp(a.ready, a.step.Fields["ready"].Value, a, op); gate != nil {
+		return []spec.Op{op, gate}
+	}
 	return []spec.Op{op}
 }

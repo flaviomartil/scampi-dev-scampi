@@ -182,6 +182,8 @@ pub decl service(
   state:     ServiceState = ServiceState.running
   // start at boot
   enabled:   bool = true
+  // the step is not finished until this probe passes
+  ready:     std.Ready?
   desc:      string?
   on_change: list[std.Step] = []
   // Cross-deploy ordering: this step provides / requires named
@@ -280,6 +282,29 @@ pub decl firewall(
 // Command execution
 // -----------------------------------------------------------------------------
 
+// Readiness probed by running a command on the target: exit 0 means
+// ready. Lives in posix because running a command is what it depends on.
+//
+//   posix.service {
+//     name  = "k3s"
+//     state = posix.ServiceState.running
+//     ready = posix.command {
+//       check    = "k3s kubectl get --raw /readyz"
+//       interval = "2s"
+//       timeout  = "5m"
+//     }
+//   }
+//
+// interval and timeout apply to apply only. During check the command runs
+// once and a non-zero exit means not ready, which for a host that has
+// been up since the last run is almost always the truth.
+pub decl command(
+  @std.nonempty
+  check:    string
+  interval: string = "2s"
+  timeout:  string = "60s"
+) std.Ready
+
 // Run an arbitrary shell command with optional check for idempotency
 pub decl run(
   @std.nonempty
@@ -288,6 +313,8 @@ pub decl run(
   check:     string?
   // always run apply, skip check
   always:    bool? = false
+  // the step is not finished until this probe passes
+  ready:     std.Ready?
   desc:      string?
   // Environment variables set on the apply and check invocations.
   // Values are shell-quoted automatically; use std.secret_env to

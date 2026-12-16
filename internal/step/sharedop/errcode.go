@@ -9,6 +9,9 @@ const (
 	CodeUnknownGroup     errs.Code = "step.UnknownGroup"
 	CodePermissionDenied errs.Code = "step.PermissionDenied"
 
+	CodeReadyDuration errs.Code = "step.ready.Duration"
+	CodeReadyTimeout  errs.Code = "step.ready.Timeout"
+
 	CodeDownloadError    errs.Code = "step.download.Error"
 	CodeChecksumMismatch errs.Code = "step.download.ChecksumMismatch"
 
