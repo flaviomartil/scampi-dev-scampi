@@ -83,6 +83,11 @@ type scheduler struct {
 	// that don't exist yet.
 	provided map[spec.Resource]bool
 
+	// dirSteps holds the paths created by dir steps in the same deploy
+	// block. Stamped onto missing-destination-directory errors before
+	// emission so their hints can list the dir steps that exist (#30).
+	dirSteps []string
+
 	mu      sync.Mutex
 	results []spec.Result
 	grp     *errgroup.Group
@@ -194,6 +199,7 @@ func (s *scheduler) schedule(n *opNode) {
 		defer opCancel()
 
 		res, err := n.op.Execute(opCtx, s.ctl, s.tgt)
+		err = s.withDirSteps(err)
 
 		if err == nil && res.Changed {
 			s.emitExecuted(displayID)
@@ -249,6 +255,7 @@ func (s *scheduler) runChecks(nodes []*opNode) error {
 					return nil
 				}
 
+				err = s.withDirSteps(err)
 				impact, consumed := emitOpDiagnostic(s.ctx, s.actIdx, s.actKind, s.actDesc, displayID, err)
 
 				if impact.ShouldAbort() {
@@ -353,6 +360,41 @@ func (s *scheduler) isDeferred(err error) bool {
 	return false
 }
 
+// dirStepPaths returns the paths created by dir steps among steps, in
+// declaration order. Other steps also provide path resources (copy dest
+// files, template dest files), so the kind filter is what makes this
+// list "dir steps" rather than "path providers".
+func dirStepPaths(steps []spec.Step) []string {
+	var paths []string
+	for _, act := range steps {
+		if act.Kind() != "dir" {
+			continue
+		}
+		if p, ok := act.(spec.StepProvides); ok {
+			for _, r := range p.Provides() {
+				if r.Kind == spec.ResourcePath {
+					paths = append(paths, r.Name)
+				}
+			}
+		}
+	}
+	return paths
+}
+
+// withDirSteps stamps the deploy's dir steps onto err when err is a
+// missing-destination-directory error that wants them (diagnostic.DirStepHint).
+// No dir steps - or a non-hint error - passes err through unchanged, so
+// the error renders its generic fallback hint.
+func (s *scheduler) withDirSteps(err error) error {
+	if len(s.dirSteps) == 0 {
+		return err
+	}
+	if hinted, ok := errors.AsType[diagnostic.DirStepHint](err); ok {
+		return hinted.WithDirSteps(s.dirSteps)
+	}
+	return err
+}
+
 func (s *scheduler) initPending(nodes []*opNode) {
 	for _, n := range nodes {
 		n.pending = 0
@@ -390,6 +432,7 @@ func (e *Engine) CheckPlan(ctx diagnostic.Ctx, plan spec.Plan) (result.Execution
 func (e *Engine) checkPlan(ctx diagnostic.Ctx, plan spec.Plan) (result.Execution, map[spec.Resource]bool, error) {
 	nodes := buildStepGraph(plan.Deploy.Steps)
 	initStepPending(nodes)
+	dirSteps := dirStepPaths(plan.Deploy.Steps)
 
 	rep := result.Execution{
 		Steps: make([]result.StepReport, len(nodes)),
@@ -424,7 +467,7 @@ func (e *Engine) checkPlan(ctx diagnostic.Ctx, plan spec.Plan) (result.Execution
 				}
 			}
 
-			stepRep, err := e.checkStep(ctx.With(gctx), n.idx, n.step, snap)
+			stepRep, err := e.checkStep(ctx.With(gctx), n.idx, n.step, snap, dirSteps)
 
 			mu.Lock()
 			defer mu.Unlock()
@@ -482,8 +525,9 @@ func (e *Engine) checkStep(
 	idx int,
 	act spec.Step,
 	provided map[spec.Resource]bool,
+	dirSteps []string,
 ) (result.StepReport, error) {
-	return e.runCheckStep(ctx, idx, act, provided, "")
+	return e.runCheckStep(ctx, idx, act, provided, dirSteps, "")
 }
 
 func (e *Engine) runCheckStep(
@@ -491,6 +535,7 @@ func (e *Engine) runCheckStep(
 	idx int,
 	act spec.Step,
 	provided map[spec.Resource]bool,
+	dirSteps []string,
 	hookID string,
 ) (result.StepReport, error) {
 	nodes, planErr := buildPlan(act.Ops())
@@ -508,6 +553,7 @@ func (e *Engine) runCheckStep(
 		hookID:    hookID,
 		checkOnly: true,
 		provided:  provided,
+		dirSteps:  dirSteps,
 	}
 	grp, gctx := errgroup.WithContext(ctx)
 	s.grp = grp
@@ -563,6 +609,7 @@ func (e *Engine) runCheckStep(
 func (e *Engine) executePlan(ctx diagnostic.Ctx, plan spec.Plan) (result.Execution, error) {
 	nodes := buildStepGraph(plan.Deploy.Steps)
 	initStepPending(nodes)
+	dirSteps := dirStepPaths(plan.Deploy.Steps)
 
 	rep := result.Execution{
 		Steps: make([]result.StepReport, len(nodes)),
@@ -592,7 +639,7 @@ func (e *Engine) executePlan(ctx diagnostic.Ctx, plan spec.Plan) (result.Executi
 				}
 			}
 
-			stepRep, err := e.executeStep(ctx.With(gctx), n.idx, n.step)
+			stepRep, err := e.executeStep(ctx.With(gctx), n.idx, n.step, dirSteps)
 
 			mu.Lock()
 			defer mu.Unlock()
@@ -652,28 +699,35 @@ func captureStepOutput(act spec.Step, report result.StepReport, outputs *stepOut
 	}
 }
 
-func (e *Engine) executeStep(ctx diagnostic.Ctx, idx int, act spec.Step) (result.StepReport, error) {
-	rep, err := e.runStep(ctx, idx, act, "")
+func (e *Engine) executeStep(ctx diagnostic.Ctx, idx int, act spec.Step, dirSteps []string) (result.StepReport, error) {
+	rep, err := e.runStep(ctx, idx, act, dirSteps, "")
 	if err != nil {
 		return rep, err
 	}
 	return rep, nil
 }
 
-func (e *Engine) runStep(ctx diagnostic.Ctx, idx int, act spec.Step, hookID string) (result.StepReport, error) {
+func (e *Engine) runStep(
+	ctx diagnostic.Ctx,
+	idx int,
+	act spec.Step,
+	dirSteps []string,
+	hookID string,
+) (result.StepReport, error) {
 	nodes, planErr := buildPlan(act.Ops())
 	if planErr != nil {
 		return result.StepReport{}, planErr
 	}
 
 	s := &scheduler{
-		ctl:     e.ctl,
-		tgt:     e.tgt,
-		deploy:  e.deploy,
-		actIdx:  idx,
-		actKind: act.Kind(),
-		actDesc: act.Desc(),
-		hookID:  hookID,
+		ctl:      e.ctl,
+		tgt:      e.tgt,
+		deploy:   e.deploy,
+		actIdx:   idx,
+		actKind:  act.Kind(),
+		actDesc:  act.Desc(),
+		hookID:   hookID,
+		dirSteps: dirSteps,
 	}
 	grp, gctx := errgroup.WithContext(ctx)
 	s.grp = grp

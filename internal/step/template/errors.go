@@ -112,13 +112,19 @@ func (e TemplateExecError) Diagnostic() event.Event {
 }
 
 type DestDirMissingError struct {
-	Path string
-	Span spec.Span
-	Err  error
+	Path     string
+	Span     spec.Span
+	Err      error
+	DirSteps []string
 }
 
 func (e DestDirMissingError) Error() string {
 	return fmt.Sprintf("destination directory %q does not exist", e.Path)
+}
+
+func (e DestDirMissingError) WithDirSteps(dirSteps []string) error {
+	e.DirSteps = dirSteps
+	return e
 }
 
 func (e DestDirMissingError) Diagnostic() event.Event {
@@ -127,7 +133,10 @@ func (e DestDirMissingError) Diagnostic() event.Event {
 		Template: event.Template{
 			ID:   CodeDestDirMissing,
 			Text: `destination directory "{{.Path}}" does not exist`,
-			Hint: "create the destination directory before running this step",
+			Hint: "{{if .DirSteps}}no dir step creates \"{{.Path}}\"\n" +
+				"dir steps in this deploy:{{range .DirSteps}}\n" +
+				"  - dir(path=\"{{.}}\"){{end}}" +
+				"{{else}}create the destination directory before running this step{{end}}",
 			Help: "the template step does not create directories automatically",
 			Data: e,
 			Span: &e.Span,
