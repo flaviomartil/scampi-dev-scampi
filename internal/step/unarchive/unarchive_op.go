@@ -85,7 +85,11 @@ func (op *unarchiveOp) Check(
 		}
 	}
 
-	srcData, err := ctl.ReadFile(ctx, op.src)
+	// Hashed where it lies: a check only needs to know whether the archive
+	// changed, and a tarball is the worst thing to pull into memory to find
+	// that out (#583). Falls through to the read when the digest cannot be
+	// taken, so the typed not-found diagnostic below still reports it.
+	srcHash, err := ctl.Digest(ctx, op.src)
 	if err != nil {
 		if result, drift, ok := sharedop.CheckSourcePending(op.srcRef, "archive"); ok {
 			return result, drift, nil
@@ -96,8 +100,6 @@ func (op *unarchiveOp) Check(
 			Span: op.SrcSpan,
 		}
 	}
-
-	srcHash := hashBytes(srcData)
 
 	markerData, err := fsTgt.ReadFile(ctx, marker)
 	if err != nil {

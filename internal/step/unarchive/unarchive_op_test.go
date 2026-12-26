@@ -6,12 +6,63 @@ import (
 	"archive/tar"
 	"archive/zip"
 	"bytes"
+	"context"
 	"errors"
 	"strings"
 	"testing"
 
+	"scampi.dev/scampi/internal/controller"
+	"scampi.dev/scampi/internal/spec"
 	"scampi.dev/scampi/internal/target"
 )
+
+// countingCtl records controller-side reads. The archive read is the cost
+// #583 is about, and only a counter can assert it is gone: hashing from page
+// cache is fast enough that a timing assertion would pass either way.
+type countingCtl struct {
+	*controller.Mem
+	reads map[string]int
+}
+
+func newCountingCtl() *countingCtl {
+	return &countingCtl{Mem: controller.NewMem(), reads: map[string]int{}}
+}
+
+func (c *countingCtl) ReadFile(ctx context.Context, path string) ([]byte, error) {
+	c.reads[path]++
+	return c.Mem.ReadFile(ctx, path)
+}
+
+func Test_UnarchiveOp_LeavesArchiveUnreadOnCheck(t *testing.T) {
+	archive := tarWith(t, "app/bin").Bytes()
+
+	ctl := newCountingCtl()
+	ctl.Files["/src.tar"] = archive
+
+	tgt := target.NewMemTarget()
+	// The marker a previous apply would have left behind, so this check is
+	// the converged one.
+	sum := hashBytes(archive)
+	tgt.Files[markerPath("/opt/app")] = []byte(sum + "\n")
+
+	op := &unarchiveOp{
+		src:    "/src.tar",
+		srcRef: spec.SourceRef{Kind: spec.SourceFile, Path: "/src.tar"},
+		dest:   "/opt/app",
+		format: formatTar,
+	}
+
+	result, _, err := op.Check(t.Context(), ctl, tgt)
+	if err != nil {
+		t.Fatalf("Check: %v", err)
+	}
+	if result != spec.CheckSatisfied {
+		t.Errorf("result: got %v, want satisfied", result)
+	}
+	if n := ctl.reads["/src.tar"]; n != 0 {
+		t.Errorf("archive was read %d times; the digest is taken where it lies", n)
+	}
+}
 
 // tarWith builds an in-memory tar carrying one regular file per name.
 func tarWith(t *testing.T, names ...string) *bytes.Buffer {
