@@ -20,11 +20,15 @@ type deployNode struct {
 	deps     []*deployNode // upstream nodes this one waits for
 }
 
-// deployGraph is a level-by-level plan schedule. Each level is a slice
-// of nodes that have no remaining dependencies; nodes within a level
-// can run concurrently. Level boundaries enforce ordering: every node
-// in level N has finished before any node in level N+1 starts.
+// deployGraph is the cross-deploy DAG.
+//
+// nodes is what execution runs off: each deploy fires when its own deps
+// settle, not when its whole level does (#436). levels is a pure graph
+// property - longest-path depth, independent of timing - and survives only
+// because the renderer numbers lanes level-major and needs that ordering to
+// stay stable.
 type deployGraph struct {
+	nodes  []*deployNode
 	levels [][]*deployNode
 }
 
@@ -80,7 +84,7 @@ func buildDeployGraph(resolved []spec.Config) (*deployGraph, error) {
 		return nil, DeployCycleError{Deploys: deployNamesOf(cycle)}
 	}
 
-	return &deployGraph{levels: kahnLevels(nodes)}, nil
+	return &deployGraph{nodes: nodes, levels: kahnLevels(nodes)}, nil
 }
 
 func collectProvides(r spec.Config) []spec.Resource {

@@ -185,12 +185,15 @@ func mkLeveledConfigs() []spec.Config {
 	return []spec.Config{producer, other, consumer}
 }
 
-// A downstream level must not start until EVERY node in the upstream level
-// has finished - not just its own producer. "other" signals completion only
-// after a delay; if the level barrier leaked, "consumer" would enter while
-// "other" is still running.
-func Test_RunPlansConcurrent_WaitsForEntireUpstreamLevel(t *testing.T) {
-	var producerDone, otherDone atomic.Bool
+// A deploy waits for its own producer and for nothing else (#436).
+// "consumer" requires "x" from "producer"; "other" shares producer's level
+// but provides nothing consumer needs, so consumer must enter while other is
+// still in flight. Under the old level barrier it could not, and other's wait
+// would time out.
+func Test_RunPlansConcurrent_RunsOnOwnProducerOnly(t *testing.T) {
+	var producerDone atomic.Bool
+	consumerStarted := make(chan struct{})
+	sawConsumer := make(chan bool, 1)
 
 	err := runPlansConcurrent(noopCtx(t.Context()), mkLeveledConfigs(),
 		func(_ diagnostic.Ctx, _ event.DeployRef, res spec.Config) error {
@@ -198,20 +201,27 @@ func Test_RunPlansConcurrent_WaitsForEntireUpstreamLevel(t *testing.T) {
 			case "producer":
 				producerDone.Store(true)
 			case "other":
-				time.Sleep(50 * time.Millisecond)
-				otherDone.Store(true)
+				// Holds its level open. The timeout is the regression
+				// path: a restored barrier means consumer never arrives.
+				select {
+				case <-consumerStarted:
+					sawConsumer <- true
+				case <-time.After(2 * time.Second):
+					sawConsumer <- false
+				}
 			case "consumer":
 				if !producerDone.Load() {
-					t.Error("consumer started before its producer finished")
+					t.Error("consumer started before its own producer finished")
 				}
-				if !otherDone.Load() {
-					t.Error("consumer started before the whole upstream level finished")
-				}
+				close(consumerStarted)
 			}
 			return nil
 		})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
+	}
+	if !<-sawConsumer {
+		t.Error("consumer waited for an unrelated deploy in its producer's level")
 	}
 }
 
@@ -280,6 +290,56 @@ func Test_RunPlansConcurrent_UpstreamFailureSkipsDownstream(t *testing.T) {
 	}
 	if ran["consumer"] {
 		t.Error("downstream level ran despite upstream failure")
+	}
+}
+
+// The skip has to pass down the whole chain, not just one edge. The old
+// level model got this for free by abandoning every later level; a DAG
+// runner has to carry it deliberately, so a->b->c with an independent d is
+// the shape that catches losing it.
+func Test_RunPlansConcurrent_SkipsTransitiveDependents(t *testing.T) {
+	boom := errors.New("a failed")
+	var mu sync.Mutex
+	ran := map[string]bool{}
+
+	configs := []spec.Config{
+		mkResolved("a",
+			fakeTargetKind{kind: "t"},
+			fakeStaticStepKind{kind: "make.a", provides: []spec.Resource{spec.LabelResource("a")}},
+		),
+		mkResolved("b",
+			fakeTargetKind{kind: "t", requires: []spec.Resource{spec.LabelResource("a")}},
+			fakeStaticStepKind{kind: "make.b", provides: []spec.Resource{spec.LabelResource("b")}},
+		),
+		mkResolved("c",
+			fakeTargetKind{kind: "t", requires: []spec.Resource{spec.LabelResource("b")}},
+			fakeStaticStepKind{kind: "use.b"},
+		),
+		mkResolved("d", fakeTargetKind{kind: "t"}, fakeStaticStepKind{kind: "noop"}),
+	}
+
+	err := runPlansConcurrent(noopCtx(t.Context()), configs,
+		func(_ diagnostic.Ctx, _ event.DeployRef, res spec.Config) error {
+			mu.Lock()
+			ran[res.DeployName] = true
+			mu.Unlock()
+			if res.DeployName == "a" {
+				return boom
+			}
+			return nil
+		})
+
+	if !errors.Is(err, boom) {
+		t.Errorf("expected a's error, got %v", err)
+	}
+	if ran["b"] {
+		t.Error("b ran despite its producer failing")
+	}
+	if ran["c"] {
+		t.Error("c ran despite its producer being skipped")
+	}
+	if !ran["d"] {
+		t.Error("d depends on nothing that failed and must still run")
 	}
 }
 

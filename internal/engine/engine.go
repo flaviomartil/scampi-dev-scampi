@@ -3,8 +3,9 @@
 package engine
 
 import (
+	"maps"
+	"slices"
 	"sort"
-	"sync"
 
 	"github.com/mattn/go-runewidth"
 
@@ -206,17 +207,7 @@ func runPlansConcurrent(
 		}
 	}
 
-	var causes []error
-	for _, level := range graph.levels {
-		if len(causes) > 0 {
-			// Upstream level produced failures - skip downstream nodes
-			// rather than racing them into ops that depend on
-			// resources the failed producer was supposed to create.
-			break
-		}
-		levelCauses := runLevel(ctx, level, ordOf, nameW, totalSteps, work)
-		causes = append(causes, levelCauses...)
-	}
+	causes := runDeployDAG(ctx, graph, ordOf, nameW, totalSteps, work)
 
 	if len(causes) == 1 {
 		return causes[0]
@@ -227,39 +218,104 @@ func runPlansConcurrent(
 	return nil
 }
 
-// runLevel runs one level's deploys concurrently and collects their errors.
-// Deliberately a plain WaitGroup, not an errgroup: a failing deploy must NOT
-// cancel siblings in its level (they target independent systems), so there is
-// no error-triggered cancellation here - only the parent ctx (e.g. SIGINT)
-// reaches the workers.
-func runLevel(
+// runDeployDAG fires each deploy the moment its own upstream deps settle,
+// rather than when its whole level does: a slow independent deploy in an
+// early tier no longer stalls dependents that never touch it (#436).
+//
+// Bookkeeping lives in this one goroutine and workers only report back, so
+// there are no locks and no error-triggered cancellation. That last part is
+// deliberate and load-bearing: a failing deploy must NOT cancel the ones
+// running beside it, because they target independent systems. Only the
+// parent ctx (e.g. SIGINT) reaches the workers.
+//
+// Failure propagates per edge, not per level (#275): a node whose producer
+// failed is skipped rather than raced into ops that need resources the
+// producer never created, and the skip passes to its own dependents. Deploys
+// that never depended on the failure run to completion.
+func runDeployDAG(
 	ctx diagnostic.Ctx,
-	level []*deployNode,
+	graph *deployGraph,
 	ordOf map[*deployNode]int,
 	nameW int,
 	totalSteps int,
 	work func(ctx diagnostic.Ctx, dr event.DeployRef, res spec.Config) error,
 ) []error {
-	var (
-		wg     sync.WaitGroup
-		mu     sync.Mutex
-		causes []error
-	)
-	for _, n := range level {
+	type outcome struct {
+		node    *deployNode
+		err     error
+		skipped bool
+	}
+
+	pending := make(map[*deployNode]int, len(graph.nodes))
+	dependents := make(map[*deployNode][]*deployNode, len(graph.nodes))
+	for _, n := range graph.nodes {
+		pending[n] = len(n.deps)
+		for _, d := range n.deps {
+			dependents[d] = append(dependents[d], n)
+		}
+	}
+
+	doomed := make(map[*deployNode]bool, len(graph.nodes))
+	done := make(chan outcome)
+
+	var ready []*deployNode
+	for _, n := range graph.nodes {
+		if pending[n] == 0 {
+			ready = append(ready, n)
+		}
+	}
+
+	launch := func(n *deployNode) {
+		if doomed[n] {
+			// Its producer failed, so the resources it requires were never
+			// created. Report nothing extra - the producer's own error is
+			// the diagnosis - and let its dependents inherit the skip.
+			go func() { done <- outcome{node: n, skipped: true} }()
+			return
+		}
 		dr := event.DeployRef{
 			Name:          n.res.DeployName,
 			Ordinal:       ordOf[n],
 			MaxNameWidth:  nameW,
 			RunTotalSteps: totalSteps,
 		}
-		wg.Go(func() {
-			if err := work(ctx, dr, n.res); err != nil {
-				mu.Lock()
-				causes = append(causes, err)
-				mu.Unlock()
-			}
-		})
+		go func() { done <- outcome{node: n, err: work(ctx, dr, n.res)} }()
 	}
-	wg.Wait()
+
+	// Causes are keyed by lane ordinal and sorted at the end: completion
+	// order is a race, and a run's error list must not depend on which host
+	// answered first.
+	byOrdinal := make(map[int]error)
+
+	// Terminates because every node is launched exactly once and reports
+	// exactly once; a graph that could stall here would have to contain a
+	// cycle, which buildDeployGraph rejects.
+	for remaining := len(graph.nodes); remaining > 0; remaining-- {
+		for _, n := range ready {
+			launch(n)
+		}
+		ready = ready[:0]
+
+		o := <-done
+		if o.err != nil {
+			byOrdinal[ordOf[o.node]] = o.err
+		}
+		blocked := o.err != nil || o.skipped
+		for _, d := range dependents[o.node] {
+			if blocked {
+				doomed[d] = true
+			}
+			pending[d]--
+			if pending[d] == 0 {
+				ready = append(ready, d)
+			}
+		}
+	}
+
+	ordinals := slices.Sorted(maps.Keys(byOrdinal))
+	causes := make([]error, 0, len(ordinals))
+	for _, o := range ordinals {
+		causes = append(causes, byOrdinal[o])
+	}
 	return causes
 }
