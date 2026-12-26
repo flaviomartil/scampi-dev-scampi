@@ -71,6 +71,20 @@ func (op *unarchiveOp) Check(
 ) (spec.CheckResult, []spec.DriftDetail, error) {
 	fsTgt := target.Must[target.Filesystem](unarchiveID, tgt)
 
+	marker := markerPath(op.dest)
+
+	// A declared checksum is the archive's hash, so the marker can be
+	// compared against it without reading the tarball - and for a URL source,
+	// without downloading it (#583). This is the case that hurts most: the
+	// archives are the large files.
+	if declared, ok := sharedop.DeclaredDigest(op.srcRef); ok {
+		if markerData, merr := fsTgt.ReadFile(ctx, marker); merr == nil {
+			if strings.TrimSpace(string(markerData)) == declared {
+				return spec.CheckSatisfied, nil, nil
+			}
+		}
+	}
+
 	srcData, err := ctl.ReadFile(ctx, op.src)
 	if err != nil {
 		if result, drift, ok := sharedop.CheckSourcePending(op.srcRef, "archive"); ok {
@@ -84,7 +98,6 @@ func (op *unarchiveOp) Check(
 	}
 
 	srcHash := hashBytes(srcData)
-	marker := markerPath(op.dest)
 
 	markerData, err := fsTgt.ReadFile(ctx, marker)
 	if err != nil {

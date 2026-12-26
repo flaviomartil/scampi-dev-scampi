@@ -63,15 +63,29 @@ func (d *digestlessTarget) Mkdir(ctx context.Context, p string, m fs.FileMode) e
 	return d.inner.Mkdir(ctx, p, m)
 }
 
-func checkCopy(t *testing.T, tgt target.Target, src, dest []byte) (spec.CheckResult, []spec.DriftDetail) {
+func checkCopy(t *testing.T, tgt target.Target, src []byte) (spec.CheckResult, []spec.DriftDetail) {
+	t.Helper()
+	return checkCopyRef(t, tgt, src, spec.SourceRef{Kind: spec.SourceFile, Path: "/src.bin"})
+}
+
+// checkCopyRef drives Check with a specific source reference, which is what
+// separates "reads the source" from "trusts the declared checksum".
+func checkCopyRef(
+	t *testing.T,
+	tgt target.Target,
+	src []byte,
+	ref spec.SourceRef,
+) (spec.CheckResult, []spec.DriftDetail) {
 	t.Helper()
 
 	ctl := controller.NewMem()
-	ctl.Files["/src.bin"] = src
+	if src != nil {
+		ctl.Files["/src.bin"] = src
+	}
 
 	op := &copyFileOp{
 		src:    "/src.bin",
-		srcRef: spec.SourceRef{Kind: spec.SourceFile, Path: "/src.bin"},
+		srcRef: ref,
 		dest:   "/opt/artifact.bin",
 	}
 
@@ -97,7 +111,7 @@ func Test_CopyFileOp_DetectsDriftByDigest(t *testing.T) {
 	tgt := newCountingTarget()
 	seed(tgt, content)
 
-	result, _ := checkCopy(t, tgt, content, content)
+	result, _ := checkCopy(t, tgt, content)
 	if result != spec.CheckSatisfied {
 		t.Errorf("result: got %v, want satisfied", result)
 	}
@@ -112,7 +126,7 @@ func Test_CopyFileOp_ReportsDriftByDigest(t *testing.T) {
 	tgt := newCountingTarget()
 	seed(tgt, []byte("stale"))
 
-	result, drift := checkCopy(t, tgt, []byte("fresh content"), nil)
+	result, drift := checkCopy(t, tgt, []byte("fresh content"))
 	if result != spec.CheckUnsatisfied {
 		t.Fatalf("result: got %v, want unsatisfied", result)
 	}
@@ -134,7 +148,7 @@ func Test_CopyFileOp_ReportsMissingDestination(t *testing.T) {
 	tgt := newCountingTarget()
 	seed(tgt, nil)
 
-	result, drift := checkCopy(t, tgt, []byte("new file"), nil)
+	result, drift := checkCopy(t, tgt, []byte("new file"))
 	if result != spec.CheckUnsatisfied {
 		t.Fatalf("result: got %v, want unsatisfied", result)
 	}
@@ -157,11 +171,76 @@ func Test_CopyFileOp_FallsBackWithoutDigestSupport(t *testing.T) {
 		t.Fatal("digestlessTarget must not satisfy FileDigest, or this tests nothing")
 	}
 
-	result, _ := checkCopy(t, tgt, content, content)
+	result, _ := checkCopy(t, tgt, content)
 	if result != spec.CheckSatisfied {
 		t.Errorf("result: got %v, want satisfied", result)
 	}
 	if n := inner.reads["/opt/artifact.bin"]; n == 0 {
 		t.Error("fallback did not read the destination, so it cannot have compared content")
+	}
+}
+
+// Declared-checksum sources (#583)
+// -----------------------------------------------------------------------------
+
+// urlRef is a source whose content the config already names. sha256("hello").
+func urlRef() spec.SourceRef {
+	return spec.SourceRef{
+		Kind: spec.SourceURL,
+		Path: "/src.bin",
+		URL:  "https://example.com/artifact.bin",
+		Checksum: spec.Checksum{
+			Algo: spec.AlgoSHA256,
+			Hex:  "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+		},
+	}
+}
+
+func Test_CopyFileOp_HonorsDeclaredChecksum(t *testing.T) {
+	// The source is absent on purpose: a converged destination that already
+	// matches the declared digest must not need it downloaded at all.
+	tgt := newCountingTarget()
+	seed(tgt, []byte("hello"))
+
+	result, _ := checkCopyRef(t, tgt, nil, urlRef())
+	if result != spec.CheckSatisfied {
+		t.Errorf("result: got %v, want satisfied", result)
+	}
+	if n := tgt.reads["/opt/artifact.bin"]; n != 0 {
+		t.Errorf("destination was read %d times; a digest comparison reads it zero", n)
+	}
+}
+
+func Test_CopyFileOp_ReportsDriftAgainstDeclaredChecksum(t *testing.T) {
+	tgt := newCountingTarget()
+	seed(tgt, []byte("stale"))
+
+	result, drift := checkCopyRef(t, tgt, nil, urlRef())
+	if result != spec.CheckUnsatisfied {
+		t.Fatalf("result: got %v, want unsatisfied", result)
+	}
+	if len(drift) != 1 || drift[0].Field != "content" {
+		t.Fatalf("drift: got %+v, want one content entry", drift)
+	}
+	// The source was never read, so the desired side can only name the
+	// digest, not a byte count.
+	if drift[0].Desired != "sha256:2cf24dba5fb0" {
+		t.Errorf("drift desired: got %q, want the short declared digest", drift[0].Desired)
+	}
+}
+
+func Test_CopyFileOp_IgnoresNonSHA256Checksum(t *testing.T) {
+	// FileDigest speaks SHA-256 only, and converting needs the bytes, which
+	// is the cost being avoided - so another algorithm must read the source.
+	content := []byte("hello")
+	ref := urlRef()
+	ref.Checksum.Algo = spec.AlgoSHA512
+
+	tgt := newCountingTarget()
+	seed(tgt, content)
+
+	result, _ := checkCopyRef(t, tgt, content, ref)
+	if result != spec.CheckSatisfied {
+		t.Errorf("result: got %v, want satisfied via the normal path", result)
 	}
 }

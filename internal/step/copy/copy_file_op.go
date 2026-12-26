@@ -59,6 +59,24 @@ func (op *copyFileOp) Check(
 ) (spec.CheckResult, []spec.DriftDetail, error) {
 	fsTgt := target.Must[target.Filesystem](copyFileID, tgt)
 
+	// A declared checksum names the content, so a converged destination can
+	// be confirmed without reading the source, and for a URL source without
+	// downloading it at all (#583).
+	if same, destSize, handled, derr := sharedop.DestMatchesDeclared(
+		ctx,
+		fsTgt,
+		tgt,
+		op.dest,
+		op.srcRef,
+	); handled && derr == nil {
+		if same {
+			return spec.CheckSatisfied, nil, nil
+		}
+		return spec.CheckUnsatisfied,
+			op.contentDrift(destSize, sharedop.ShortDigest(op.srcRef.Checksum)),
+			nil
+	}
+
 	srcData, err := op.getContent(ctx, ctl, tgt)
 	if err != nil {
 		if result, drift, ok := sharedop.CheckSourcePending(op.srcRef, "content"); ok {
@@ -84,21 +102,30 @@ func (op *copyFileOp) Check(
 	}
 
 	if !same {
-		drift := []spec.DriftDetail{{
-			Field:   "content",
-			Current: fmt.Sprintf("%d bytes", destSize),
-			Desired: fmt.Sprintf("%d bytes", len(srcData)),
-		}}
-		if op.backup {
-			drift = append(drift, spec.DriftDetail{
-				Field:   "backup",
-				Desired: op.dest + ".*.bak",
-			})
-		}
-		return spec.CheckUnsatisfied, drift, nil
+		return spec.CheckUnsatisfied,
+			op.contentDrift(destSize, fmt.Sprintf("%d bytes", len(srcData))),
+			nil
 	}
 
 	return spec.CheckSatisfied, nil, nil
+}
+
+// contentDrift builds the drift report for a destination whose content is
+// wrong. desired is whatever the caller can say about the wanted content:
+// a byte count when it has the bytes, the declared digest when it does not.
+func (op *copyFileOp) contentDrift(destSize int64, desired string) []spec.DriftDetail {
+	drift := []spec.DriftDetail{{
+		Field:   "content",
+		Current: fmt.Sprintf("%d bytes", destSize),
+		Desired: desired,
+	}}
+	if op.backup {
+		drift = append(drift, spec.DriftDetail{
+			Field:   "backup",
+			Desired: op.dest + ".*.bak",
+		})
+	}
+	return drift
 }
 
 func (op *copyFileOp) Execute(ctx context.Context, ctl controller.Controller, tgt target.Target) (spec.Result, error) {

@@ -8,9 +8,81 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"strings"
 
+	"scampi.dev/scampi/internal/spec"
 	"scampi.dev/scampi/internal/target"
 )
+
+// DeclaredDigest returns the SHA-256 the config already states for this
+// source, if it states one.
+//
+// A `http.url { checksum = "sha256:..." }` names the content without anyone
+// having to read it, so a converged check can compare the target against
+// that value and skip the download and the hash entirely (#583). Other
+// algorithms return false: FileDigest speaks SHA-256, and converting is not
+// possible without the bytes, which is the cost being avoided.
+func DeclaredDigest(ref spec.SourceRef) (string, bool) {
+	if ref.Checksum.Algo != spec.AlgoSHA256 || ref.Checksum.Hex == "" {
+		return "", false
+	}
+	return strings.ToLower(ref.Checksum.Hex), true
+}
+
+// ShortDigest renders a declared checksum for a drift line, where the full
+// 64 characters would push everything else off a narrow terminal.
+func ShortDigest(c spec.Checksum) string {
+	hex := strings.ToLower(c.Hex)
+	if len(hex) > 12 {
+		hex = hex[:12]
+	}
+	return c.Algo.String() + ":" + hex
+}
+
+// DestMatchesDeclared compares dest against a digest the config declared,
+// without reading the source at all. handled is false when there is no
+// declared SHA-256 or the target cannot hash in place, in which case the
+// caller still has to fetch the content and fall back to DestMatches.
+func DestMatchesDeclared(
+	ctx context.Context,
+	fsTgt target.Filesystem,
+	tgt target.Target,
+	dest string,
+	ref spec.SourceRef,
+) (same bool, destSize int64, handled bool, err error) {
+	want, ok := DeclaredDigest(ref)
+	if !ok {
+		return false, 0, false, nil
+	}
+	dig, ok := tgt.(target.FileDigest)
+	if !ok {
+		return false, 0, false, nil
+	}
+
+	destDigest, derr := dig.FileDigest(ctx, dest)
+	if derr != nil {
+		if errors.Is(derr, target.ErrCommandNotFound) {
+			return false, 0, false, nil
+		}
+		// A missing destination is drift, not an error, and it is one the
+		// declared digest can answer without the source.
+		if errors.Is(derr, target.ErrNotExist) {
+			return false, 0, true, nil
+		}
+		return false, 0, false, derr
+	}
+
+	if destDigest == want {
+		if info, serr := fsTgt.Stat(ctx, dest); serr == nil {
+			return true, info.Size(), true, nil
+		}
+		return true, 0, true, nil
+	}
+	if info, serr := fsTgt.Stat(ctx, dest); serr == nil {
+		return false, info.Size(), true, nil
+	}
+	return false, 0, true, nil
+}
 
 // DestMatches reports whether dest already holds want, and dest's size for
 // the drift report.
