@@ -229,6 +229,53 @@ func Test_CopyFileOp_ReportsDriftAgainstDeclaredChecksum(t *testing.T) {
 	}
 }
 
+// countingCtl records controller-side reads. The source read is the cost
+// #583 is about, and only a counter can assert it is gone: hashing from page
+// cache is fast enough that a timing assertion would pass either way.
+type countingCtl struct {
+	*controller.Mem
+	reads map[string]int
+}
+
+func newCountingCtl() *countingCtl {
+	return &countingCtl{Mem: controller.NewMem(), reads: map[string]int{}}
+}
+
+func (c *countingCtl) ReadFile(ctx context.Context, path string) ([]byte, error) {
+	c.reads[path]++
+	return c.Mem.ReadFile(ctx, path)
+}
+
+func Test_CopyFileOp_LeavesSourceUnreadOnCheck(t *testing.T) {
+	content := []byte("the same bytes on both sides")
+
+	ctl := newCountingCtl()
+	ctl.Files["/src.bin"] = content
+
+	tgt := newCountingTarget()
+	seed(tgt, content)
+
+	op := &copyFileOp{
+		src:    "/src.bin",
+		srcRef: spec.SourceRef{Kind: spec.SourceFile, Path: "/src.bin"},
+		dest:   "/opt/artifact.bin",
+	}
+
+	result, _, err := op.Check(t.Context(), ctl, tgt)
+	if err != nil {
+		t.Fatalf("Check: %v", err)
+	}
+	if result != spec.CheckSatisfied {
+		t.Errorf("result: got %v, want satisfied", result)
+	}
+	if n := ctl.reads["/src.bin"]; n != 0 {
+		t.Errorf("source was read %d times; both sides hash where they lie", n)
+	}
+	if n := tgt.reads["/opt/artifact.bin"]; n != 0 {
+		t.Errorf("destination was read %d times; both sides hash where they lie", n)
+	}
+}
+
 func Test_CopyFileOp_IgnoresNonSHA256Checksum(t *testing.T) {
 	// FileDigest speaks SHA-256 only, and converting needs the bytes, which
 	// is the cost being avoided - so another algorithm must read the source.

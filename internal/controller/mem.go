@@ -4,6 +4,8 @@ package controller
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"io/fs"
 	"sync"
 	"time"
@@ -69,6 +71,18 @@ func (m *Mem) Stat(_ context.Context, path string) (FileMeta, error) {
 		Size:     int64(len(data)),
 		Modified: m.ModTimes[path],
 	}, nil
+}
+
+func (m *Mem) Digest(_ context.Context, path string) (string, error) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+
+	data, ok := m.Files[path]
+	if !ok {
+		return "", fs.ErrNotExist
+	}
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:]), nil
 }
 
 func (m *Mem) LookupEnv(key string) (string, bool) {

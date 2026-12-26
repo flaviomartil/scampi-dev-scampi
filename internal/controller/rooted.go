@@ -52,6 +52,10 @@ func (r *rooted) Stat(ctx context.Context, path string) (FileMeta, error) {
 	return r.src.Stat(ctx, r.resolve(path))
 }
 
+func (r *rooted) Digest(ctx context.Context, path string) (string, error) {
+	return r.src.Digest(ctx, r.resolve(path))
+}
+
 func (r *rooted) LookupEnv(key string) (string, bool) {
 	return r.src.LookupEnv(key)
 }

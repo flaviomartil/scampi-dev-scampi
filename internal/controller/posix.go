@@ -4,6 +4,9 @@ package controller
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"io"
 	"os"
 )
 
@@ -36,6 +39,20 @@ func (Posix) Stat(_ context.Context, path string) (FileMeta, error) {
 		Size:     info.Size(),
 		Modified: info.ModTime(),
 	}, nil
+}
+
+func (Posix) Digest(_ context.Context, path string) (string, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = f.Close() }()
+
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
 func (Posix) LookupEnv(key string) (string, bool) {

@@ -84,6 +84,16 @@ func Test_Rule_ImportCapabilities(t *testing.T) {
 			allowedImports: "crypto/sha256",
 		},
 		{
+			// Controller.Digest hashes a source where it lies, so a check
+			// never pulls an artifact into memory to compare it (#583).
+			pattern:        "internal/controller/posix.go",
+			allowedImports: "crypto/sha256",
+		},
+		{
+			pattern:        "internal/controller/mem.go",
+			allowedImports: "crypto/sha256",
+		},
+		{
 			// Test double, but it implements FileDigest so fixtures take the
 			// same path a real target takes rather than the fallback.
 			pattern:        "internal/target/mem.go",

@@ -77,6 +77,28 @@ func (op *copyFileOp) Check(
 			nil
 	}
 
+	// Both sides hashed where they lie, so a converged check never pulls the
+	// artifact into memory to answer "did it change" (#583).
+	if same, destSize, handled, derr := sharedop.DestMatchesSource(
+		ctx,
+		ctl,
+		fsTgt,
+		tgt,
+		op.dest,
+		op.srcRef,
+	); handled && derr == nil {
+		if same {
+			return spec.CheckSatisfied, nil, nil
+		}
+		// A stat, not a read: the drift line still names the size the
+		// destination should end up at.
+		desired := "different content"
+		if meta, serr := ctl.Stat(ctx, op.srcRef.Path); serr == nil && meta.Exists {
+			desired = fmt.Sprintf("%d bytes", meta.Size)
+		}
+		return spec.CheckUnsatisfied, op.contentDrift(destSize, desired), nil
+	}
+
 	srcData, err := op.getContent(ctx, ctl, tgt)
 	if err != nil {
 		if result, drift, ok := sharedop.CheckSourcePending(op.srcRef, "content"); ok {
@@ -114,9 +136,13 @@ func (op *copyFileOp) Check(
 // wrong. desired is whatever the caller can say about the wanted content:
 // a byte count when it has the bytes, the declared digest when it does not.
 func (op *copyFileOp) contentDrift(destSize int64, desired string) []spec.DriftDetail {
+	current := ""
+	if destSize != sharedop.DestAbsent {
+		current = fmt.Sprintf("%d bytes", destSize)
+	}
 	drift := []spec.DriftDetail{{
 		Field:   "content",
-		Current: fmt.Sprintf("%d bytes", destSize),
+		Current: current,
 		Desired: desired,
 	}}
 	if op.backup {
