@@ -115,6 +115,11 @@ type Info struct {
 	Time     time.Time
 	Template Template
 	Cause    Cause
+	// Detail holds the line back until -v. For facts a user wants when
+	// asking "why was that slow" but not on every run - the producer
+	// decides, because only it knows whether the line answers a question
+	// the user was already asking.
+	Detail bool
 }
 
 func (Error) isEvent()   {}

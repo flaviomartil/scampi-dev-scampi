@@ -29,6 +29,7 @@ var probedCommands = []string{
 	"systemctl", "rc-service", "launchctl",
 	"docker", "podman", "nerdctl", "finch",
 	"sudo", "doas",
+	"sha256sum", "shasum", "openssl",
 }
 
 // containerRuntimes and escalateTools mirror the candidate lists in
@@ -47,7 +48,7 @@ var (
 // having to escape or delimit it.
 const probeScript = `k=$(uname -s); echo "k=$k"
 echo "u=$(id -u)"
-for c in systemctl rc-service launchctl docker podman nerdctl finch sudo doas; do
+for c in systemctl rc-service launchctl docker podman nerdctl finch sudo doas sha256sum shasum openssl; do
   command -v "$c" >/dev/null 2>&1 && echo "c=$c"
 done
 for c in docker podman nerdctl finch; do
@@ -73,6 +74,9 @@ type probeResult struct {
 	kernel    string
 	uid       string
 	osRelease []byte
+	// present is every probed tool the host actually has, so a caller that
+	// needs one by name does not spend a round trip asking again (#565).
+	present map[string]bool
 	// codes maps a command string to the exit code it would have returned,
 	// keyed exactly as the Detect functions spell it.
 	codes map[string]int
@@ -89,9 +93,9 @@ func probe(ctx context.Context, run target.Command) (*probeResult, bool) {
 }
 
 func parseProbe(stdout string) *probeResult {
-	p := &probeResult{codes: map[string]int{}}
+	p := &probeResult{codes: map[string]int{}, present: map[string]bool{}}
 
-	present := map[string]bool{}
+	present := p.present
 	var infoOK, escalateOK string
 
 	body := stdout

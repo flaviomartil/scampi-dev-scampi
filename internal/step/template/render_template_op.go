@@ -75,7 +75,7 @@ func (op *renderTemplateOp) Check(
 		}
 	}
 
-	destData, err := fsTgt.ReadFile(ctx, op.dest)
+	same, destSize, err := sharedop.DestMatches(ctx, fsTgt, tgt, op.dest, buf.Bytes())
 	if err != nil {
 		return spec.CheckUnsatisfied, []spec.DriftDetail{{
 			Field:   "content",
@@ -83,10 +83,10 @@ func (op *renderTemplateOp) Check(
 		}}, nil
 	}
 
-	if !bytes.Equal(buf.Bytes(), destData) {
+	if !same {
 		drift := []spec.DriftDetail{{
 			Field:   "content",
-			Current: fmt.Sprintf("%d bytes", len(destData)),
+			Current: fmt.Sprintf("%d bytes", destSize),
 			Desired: fmt.Sprintf("%d bytes", buf.Len()),
 		}}
 		if op.backup {

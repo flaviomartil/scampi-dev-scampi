@@ -78,7 +78,9 @@ func Test_Rule_ImportCapabilities(t *testing.T) {
 			allowedImports: "crypto/sha256",
 		},
 		{
-			pattern:        "internal/step/copy/copy_file_op.go",
+			// The one place that compares a rendered or copied payload
+			// against what the target already holds (#565).
+			pattern:        "internal/step/sharedop/destmatch.go",
 			allowedImports: "crypto/sha256",
 		},
 		{

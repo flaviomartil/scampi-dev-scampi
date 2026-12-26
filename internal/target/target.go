@@ -56,6 +56,14 @@ type (
 		// file" stay distinguishable.
 		FileDigest(ctx context.Context, path string) (string, error)
 	}
+	// DigestSupport lets a target answer up front whether FileDigest will
+	// work, which is what makes the fallback sayable. Without it each op
+	// discovers the missing tool on its own and silently reads the file
+	// whole, so a host pays the old cost with nothing in the output
+	// explaining why (#565).
+	DigestSupport interface {
+		HasFileDigest() bool
+	}
 	FileMode interface {
 		Chmod(ctx context.Context, path string, mode fs.FileMode) error
 		ChmodRecursive(ctx context.Context, path string, mode fs.FileMode) error

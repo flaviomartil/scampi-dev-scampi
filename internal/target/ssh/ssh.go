@@ -173,6 +173,14 @@ func detectTarget(ctx context.Context, sshTgt *SSHTarget) {
 		p.commandRunner(sshTgt),
 		sshTgt.IsRoot,
 	)
+
+	for _, tool := range digestTools {
+		if p.present[tool.probe] {
+			sshTgt.digestTool = tool.cmd
+			break
+		}
+	}
+	sshTgt.digestProbed = true
 }
 
 func detectSequentially(ctx context.Context, sshTgt *SSHTarget) {

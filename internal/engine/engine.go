@@ -35,6 +35,8 @@ func New(ctx diagnostic.Ctx, ctl controller.Controller, cfg spec.Config) (*Engin
 		return nil, err
 	}
 
+	noteDigestFallback(ctx, tgt, cfg.TargetName)
+
 	return &Engine{
 		ctl: ctl,
 		tgt: tgt,

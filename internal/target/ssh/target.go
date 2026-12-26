@@ -92,6 +92,12 @@ type SSHTarget struct {
 
 	pool      *shellPool
 	dialCount atomic.Int64
+
+	// digestTool is the hashing command detection found, "" when the host
+	// has none. digestProbed says which of those two a "" means: without it
+	// FileDigest cannot tell "no tool" from "not asked yet" (#565).
+	digestTool   string
+	digestProbed bool
 }
 
 // Stats returns a snapshot of SSH usage counters for this target.
@@ -192,6 +198,14 @@ var digestTools = []struct {
 	{"openssl", "openssl dgst -sha256 -r %s"},
 }
 
+// HasFileDigest reports whether a FileDigest call can succeed, so the engine
+// can say once per host that this one will be read in full instead of every
+// op falling back without explanation (#565). False only once detection has
+// run and found nothing.
+func (t *SSHTarget) HasFileDigest() bool {
+	return !t.digestProbed || t.digestTool != ""
+}
+
 // FileDigest hashes on the target and returns 64 hex characters, which is the
 // whole point: comparing a 70MB artifact costs one round trip and a 64-byte
 // response instead of 70MB on the wire (#557).
@@ -203,34 +217,52 @@ func (t *SSHTarget) FileDigest(ctx context.Context, path string) (string, error)
 		return "", err
 	}
 
-	quoted := target.ShellQuote(path)
+	cmdFor, err := t.digestCommand(ctx)
+	if err != nil {
+		return "", err
+	}
+	if cmdFor == "" {
+		return "", errs.WrapErrf(target.ErrCommandNotFound, "no sha256 tool on target")
+	}
+
+	cmd := strings.Replace(cmdFor, "%s", target.ShellQuote(path), 1)
+	res, err := t.RunCommand(ctx, cmd)
+	if err != nil {
+		return "", err
+	}
+	if res.ExitCode != 0 {
+		// The tool exists but refused this file: a permission wall, not a
+		// missing tool, so trying another one would report the same.
+		return "", errs.WrapErrf(target.ErrPermission, "%s: %s", path, strings.TrimSpace(res.Stderr))
+	}
+	// Every one of them prints "<hex>  <path>" or "<hex> *<path>".
+	fields := strings.Fields(res.Stdout)
+	if len(fields) == 0 {
+		return "", errs.WrapErrf(target.ErrCommandNotFound, "%s produced no digest", cmdFor)
+	}
+	return strings.ToLower(fields[0]), nil
+}
+
+// digestCommand returns the format string for the host's hashing tool, ""
+// when it has none. Detection normally fills this in from the probe, so the
+// loop here only runs for a target that never went through it.
+func (t *SSHTarget) digestCommand(ctx context.Context) (string, error) {
+	if t.digestProbed {
+		return t.digestTool, nil
+	}
 	for _, tool := range digestTools {
 		probe, err := t.RunCommand(ctx, "command -v "+tool.probe)
 		if err != nil {
 			return "", err
 		}
-		if probe.ExitCode != 0 {
-			continue
+		if probe.ExitCode == 0 {
+			t.digestTool = tool.cmd
+			t.digestProbed = true
+			return tool.cmd, nil
 		}
-
-		cmd := strings.Replace(tool.cmd, "%s", quoted, 1)
-		res, err := t.RunCommand(ctx, cmd)
-		if err != nil {
-			return "", err
-		}
-		if res.ExitCode != 0 {
-			// The tool exists but refused this file: a permission wall, not
-			// a missing tool, so trying the next one would report the same.
-			return "", errs.WrapErrf(target.ErrPermission, "%s: %s", path, strings.TrimSpace(res.Stderr))
-		}
-		// Every one of them prints "<hex>  <path>" or "<hex> *<path>".
-		fields := strings.Fields(res.Stdout)
-		if len(fields) == 0 {
-			return "", errs.WrapErrf(target.ErrCommandNotFound, "%s produced no digest", tool.probe)
-		}
-		return strings.ToLower(fields[0]), nil
 	}
-	return "", errs.WrapErrf(target.ErrCommandNotFound, "no sha256 tool on target")
+	t.digestProbed = true
+	return "", nil
 }
 
 func (t *SSHTarget) Stat(ctx context.Context, path string) (fs.FileInfo, error) {

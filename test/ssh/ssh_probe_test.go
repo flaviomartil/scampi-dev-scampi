@@ -30,6 +30,36 @@ func Test_SSH_DetectsInOneRoundTrip(t *testing.T) {
 	}
 }
 
+func Test_SSH_ComputesDigestInOneRoundTrip(t *testing.T) {
+	env, cleanup := harness.SetupSSHTestEnv(t)
+	defer cleanup()
+
+	tgt := harness.ConnectSSH(t, env)
+	defer tgt.Close()
+
+	path := "/tmp/digest-probe.txt"
+	if err := tgt.WriteFile(t.Context(), path, []byte("hello")); err != nil {
+		t.Fatalf("WriteFile: %v", err)
+	}
+
+	before := tgt.Stats().CommandsRun
+	got, err := tgt.FileDigest(t.Context(), path)
+	if err != nil {
+		t.Fatalf("FileDigest: %v", err)
+	}
+	// sha256("hello").
+	const want = "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+	if got != want {
+		t.Errorf("digest = %q, want %q", got, want)
+	}
+	// Detection already learned which hashing tool the host has, so the
+	// digest itself is the only command left: no `command -v` probe per
+	// call, which used to cost a round trip for every file compared (#565).
+	if n := tgt.Stats().CommandsRun - before; n != 1 {
+		t.Errorf("FileDigest ran %d commands, want 1", n)
+	}
+}
+
 func Test_SSH_DetectsPlatformFromProbe(t *testing.T) {
 	env, cleanup := harness.SetupSSHTestEnv(t)
 	defer cleanup()

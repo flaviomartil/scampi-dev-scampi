@@ -19,6 +19,7 @@ const (
 	CodeNoDiffableOps       errs.Code = "engine.inspect.NoDiffableOps"
 	CodeMultipleDiffableOps errs.Code = "engine.inspect.MultipleDiffableOps"
 	CodeDuplicateResource   errs.Code = "engine.DuplicateResource"
+	CodeNoDigestTool        errs.Code = "engine.NoDigestTool"
 	CodeOpTimeout           errs.Code = "engine.OpTimeout"
 	CodeUnknownDeployBlock  errs.Code = "config.UnknownDeployBlock"
 	CodeNoDeployBlocks      errs.Code = "config.NoDeployBlocks"

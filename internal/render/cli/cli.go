@@ -306,6 +306,9 @@ func (c *CLI) RenderEvent(e event.Event) {
 	case event.Warning:
 		c.renderDiagnostic(signal.Warning, scopeFromCause(v.Cause), v.Template)
 	case event.Info:
+		if v.Detail && c.opts.Verbosity < signal.V {
+			return
+		}
 		c.renderDiagnostic(signal.Info, scopeFromCause(v.Cause), v.Template)
 	case event.Change:
 		c.renderChange(v)
