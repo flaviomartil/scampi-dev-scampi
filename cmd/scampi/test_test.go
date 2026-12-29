@@ -5,6 +5,8 @@ package main
 import (
 	"errors"
 	"os"
+	"path/filepath"
+	"slices"
 	"testing"
 
 	"scampi.dev/scampi/internal/controller"

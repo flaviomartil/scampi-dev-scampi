@@ -13,9 +13,9 @@ func Test_SourceRef_DisplayPathMatchesKind(t *testing.T) {
 		want string
 	}{
 		{"inline", SourceRef{Kind: SourceInline, Content: "hi"}, "(inline)"},
-		{"remote", SourceRef{Kind: SourceRemote, URL: "https://example.com/f.tgz"}, "https://example.com/f.tgz"},
-		{"target", SourceRef{Kind: SourceTarget, Path: "/etc/app.conf"}, "(target:/etc/app.conf)"},
-		{"local", SourceRef{Kind: SourceLocal, Path: "/tmp/src.txt"}, "/tmp/src.txt"},
+		{"remote", SourceRef{Kind: SourceURL, URL: "https://example.com/f.tgz"}, "https://example.com/f.tgz"},
+		{"target", SourceRef{Kind: SourceTargetFile, Path: "/etc/app.conf"}, "(target:/etc/app.conf)"},
+		{"local", SourceRef{Kind: SourceFile, Path: "/tmp/src.txt"}, "/tmp/src.txt"},
 		{"unknown kind falls through to path", SourceRef{Kind: SourceRefKind(99), Path: "/tmp/x"}, "/tmp/x"},
 	}
 
@@ -31,10 +31,10 @@ func Test_SourceRef_NeedsResolutionOnlyForRemote(t *testing.T) {
 		kind SourceRefKind
 		want bool
 	}{
-		{SourceLocal, false},
+		{SourceFile, false},
 		{SourceInline, false},
-		{SourceRemote, true},
-		{SourceTarget, false},
+		{SourceURL, true},
+		{SourceTargetFile, false},
 	}
 
 	for _, tt := range tests {

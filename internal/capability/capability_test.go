@@ -3,6 +3,10 @@
 package capability
 
 import (
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -54,16 +58,61 @@ func Test_Capability_StringReturnsFlagNames(t *testing.T) {
 }
 
 func Test_Capability_StringReturnsEveryFlagName(t *testing.T) {
-	// All lists every known flag; the rendered string must name each
-	// one, so a new flag added to capability.go without a String case
-	// fails here instead of silently vanishing from diagnostics.
-	got := All.String()
-	for _, name := range []string{
-		"Filesystem", "Ownership", "FileMode", "Symlink", "Pkg",
-		"PkgUpdate", "Service", "Command", "User", "Group", "PkgRepo", "Container",
-	} {
-		if !strings.Contains(got, name) {
-			t.Errorf("All.String() = %q, missing %q", got, name)
+	// Derive every single-bit flag declared in the iota const block of
+	// capability.go so adding a new flag without a String() case actually fails.
+	fset := token.NewFileSet()
+	file, err := parser.ParseFile(fset, "capability.go", nil, 0)
+	if err != nil {
+		t.Fatalf("parse capability.go: %v", err)
+	}
+	var declared []string
+	for _, decl := range file.Decls {
+		gd, ok := decl.(*ast.GenDecl)
+		if !ok || gd.Tok != token.CONST {
+			continue
+		}
+		isIotaBlock := false
+		for _, spec := range gd.Specs {
+			vs, ok := spec.(*ast.ValueSpec)
+			if !ok {
+				continue
+			}
+			for _, v := range vs.Values {
+				ast.Inspect(v, func(n ast.Node) bool {
+					if id, ok := n.(*ast.Ident); ok && id.Name == "iota" {
+						isIotaBlock = true
+					}
+					return true
+				})
+			}
+		}
+		if !isIotaBlock {
+			continue
+		}
+		for _, spec := range gd.Specs {
+			vs, ok := spec.(*ast.ValueSpec)
+			if !ok {
+				continue
+			}
+			for _, name := range vs.Names {
+				if name.Name != "_" {
+					declared = append(declared, name.Name)
+				}
+			}
+		}
+	}
+	if len(declared) == 0 {
+		t.Fatal("failed to find iota capability flags in capability.go")
+	}
+
+	parts := strings.Split(All.String(), ", ")
+	if len(parts) != len(declared) {
+		t.Errorf("All.String() returned %d parts (%q), want %d declared flags (%v)",
+			len(parts), All.String(), len(declared), declared)
+	}
+	for _, name := range declared {
+		if !slices.Contains(parts, name) {
+			t.Errorf("All.String() = %q, missing declared flag %q", All.String(), name)
 		}
 	}
 }
