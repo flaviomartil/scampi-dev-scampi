@@ -272,10 +272,11 @@ func (e CopySourceMissingError) Diagnostic() event.Event {
 }
 
 type CopyDestDirMissingError struct {
-	Path     string
-	Span     spec.Span
-	Err      error
-	DirSteps []string
+	Path          string
+	Span          spec.Span
+	Err           error
+	DirSteps      []string
+	DirStepExists bool
 }
 
 func (e CopyDestDirMissingError) Error() string {
@@ -283,7 +284,7 @@ func (e CopyDestDirMissingError) Error() string {
 }
 
 func (e CopyDestDirMissingError) WithDirSteps(dirSteps []string) error {
-	e.DirSteps = dirSteps
+	e.DirSteps, e.DirStepExists = sharedop.FilterDirStepHints(e.Path, dirSteps)
 	return e
 }
 
@@ -293,10 +294,7 @@ func (e CopyDestDirMissingError) Diagnostic() event.Event {
 		Template: event.Template{
 			ID:   CodeDestDirMissing,
 			Text: `destination directory "{{.Path}}" does not exist`,
-			Hint: "{{if .DirSteps}}no dir step creates \"{{.Path}}\"\n" +
-				"dir steps in this deploy:{{range .DirSteps}}\n" +
-				"  - dir(path=\"{{.}}\"){{end}}" +
-				"{{else}}create the destination directory before running this step{{end}}",
+			Hint: sharedop.DestDirMissingHint,
 			Help: "the copy step does not create directories automatically",
 			Data: e,
 			Span: &e.Span,

@@ -69,7 +69,7 @@ std.deploy(name = "test", targets = [host]) {
   }
   posix.copy {
     desc = "copy to missing dir"
-    src = posix.source_local { path = "/tmp/src.txt" }
+    src = std.inline { content = "hello" }
     dest = "/tmp/scampi-test/mydir/out.txt"
     perm = "0644"
     owner = "testuser"
@@ -105,7 +105,7 @@ std.deploy(name = "test", targets = [host]) {
   }
   posix.template {
     desc = "template to missing dir"
-    src = posix.source_inline { content = "hello" }
+    src = std.inline { content = "hello" }
     dest = "/tmp/scampi-test/mydir/out.txt"
     perm = "0644"
     owner = "testuser"
@@ -135,7 +135,7 @@ let host = local.target { name = "local" }
 std.deploy(name = "test", targets = [host]) {
   posix.copy {
     desc = "copy to missing dir"
-    src = posix.source_local { path = "/tmp/src.txt" }
+    src = std.inline { content = "hello" }
     dest = "/tmp/scampi-test/mydir/out.txt"
     perm = "0644"
     owner = "testuser"

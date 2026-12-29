@@ -18,6 +18,7 @@ import (
 	"scampi.dev/scampi/internal/diagnostic/result"
 	"scampi.dev/scampi/internal/errs"
 	"scampi.dev/scampi/internal/spec"
+	"scampi.dev/scampi/internal/step/dir"
 	"scampi.dev/scampi/internal/target"
 )
 
@@ -395,7 +396,7 @@ func (s *scheduler) isDeferred(err error) bool {
 func dirStepPaths(steps []spec.Step) []string {
 	var paths []string
 	for _, act := range steps {
-		if act.Kind() != "dir" {
+		if act.Kind() != (dir.Dir{}).Kind() {
 			continue
 		}
 		if p, ok := act.(spec.StepProvides); ok {
