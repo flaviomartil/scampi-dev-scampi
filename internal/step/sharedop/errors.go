@@ -170,7 +170,9 @@ func DiagnoseTargetError(err error) error {
 
 // DestDirMissingHint is the shared diagnostic hint template used by copy and
 // template missing-destination-directory errors.
-const DestDirMissingHint = `{{if .DirStepExists}}a dir step creates "{{.Path}}" in this deploy, but it has not run yet; add a requires dependency or order the dir step first{{else if .DirSteps}}no dir step creates "{{.Path}}"` + "\n" +
+const DestDirMissingHint = `{{if .DirStepExists}}a dir step creates "{{.Path}}" in this deploy, ` +
+	`but it has not run yet; add a requires dependency or order the dir step first` +
+	`{{else if .DirSteps}}no dir step creates "{{.Path}}"` + "\n" +
 	`dir steps in this deploy:{{range .DirSteps}}` + "\n" +
 	`  - dir(path="{{.}}"){{end}}` +
 	`{{else}}create the destination directory before running this step{{end}}`

@@ -292,7 +292,13 @@ func findCompositeLit(expr ast.Expr) *ast.CompositeLit {
 // extractStringFields extracts string literal values from a composite literal
 // for the given field names. Fails the test if a wanted field is present but
 // is not a string literal - all template text must be statically analyzable.
-func extractStringFields(t *testing.T, pkg *packages.Package, typeName string, cl *ast.CompositeLit, fieldNames []string) map[string]string {
+func extractStringFields(
+	t *testing.T,
+	pkg *packages.Package,
+	typeName string,
+	cl *ast.CompositeLit,
+	fieldNames []string,
+) map[string]string {
 	t.Helper()
 
 	result := make(map[string]string)
